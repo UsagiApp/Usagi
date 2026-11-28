@@ -49,8 +49,8 @@ testRules = "1.7.0"
 testRunner = "1.7.0"
 transition = "1.6.0"
 tsuki = "1.0.5"
-tsukimix = "1.0.9"
-usagiRpc = "1.0.2"
+tsukimix = "1.1"
+usagi-rpc = "1.0.2"
 usagi-serialization = "01254ce6f1"
 viewpager2 = "1.1.0"
 #noinspection GradleDependency
@@ -127,7 +127,7 @@ okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 rxjava = { module = "io.reactivex:rxjava", version.ref = "rxjava" }
 injekt-core = { module = "com.github.null2264.injekt:injekt-core", version.ref = "injekt" }
 ssiv = { module = "com.github.UsagiApp:subsampling-scale-image-view", version.ref = "ssiv" }
-usagi-rpc = { module = "com.github.UsagiApp:OAuth2-RPC", version.ref = "usagiRpc" }
+usagi-rpc = { module = "com.github.UsagiApp:OAuth2-RPC", version.ref = "usagi-rpc" }
 tsuki = { module = "com.github.UsagiApp:Tsuki", version.ref = "tsuki" }
 tsukimix = { module = "com.github.UsagiApp:TsukiMix", version.ref = "tsukimix" }
 workinspector = { module = "com.github.UsagiApp:WorkInspector", version.ref = "workinspector" }
