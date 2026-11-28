@@ -32,6 +32,7 @@ import org.draken.usagi.core.util.ext.parentView
 import org.draken.usagi.core.util.ext.showOrHide
 import org.draken.usagi.databinding.DialogDownloadBinding
 import org.draken.usagi.main.ui.owners.BottomNavOwner
+import org.draken.usagi.main.ui.owners.BottomSheetOwner
 import org.draken.usagi.settings.storage.DirectoryModel
 import tsuki.util.format
 
@@ -353,9 +354,9 @@ class DownloadDialogFragment :
 					if (isStarted) R.string.download_started else R.string.download_added,
 					Snackbar.LENGTH_LONG,
 				)
-			(host.context.findActivity() as? BottomNavOwner)?.let {
-				snackbar.anchorView = it.bottomNav
-			}
+			val activity = host.context.findActivity()
+			(activity as? BottomSheetOwner)?.bottomSheet?.let { snackbar.anchorView = it }
+				?: (activity as? BottomNavOwner)?.let { snackbar.anchorView = it.bottomNav }
 			val router = AppRouter.from(host)
 			if (router != null) {
 				snackbar.setAction(R.string.details) { router.openDownloads() }
