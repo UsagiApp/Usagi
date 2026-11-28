@@ -21,6 +21,8 @@ abstract class BaseReaderFragment<B : ViewBinding> :
 	protected var readerAdapter: BaseReaderAdapter<*>? = null
 		private set
 
+	protected var pageCurl: BasePageScrollListener? = null
+
 	override fun onViewBindingCreated(
 		binding: B,
 		savedInstanceState: Bundle?,
@@ -49,6 +51,7 @@ abstract class BaseReaderFragment<B : ViewBinding> :
 					// Otherwise, use content.state (normal flow, mode switch, chapter change)
 					else -> it.state
 				}
+			pageCurl?.reset()
 			onPagesChanged(it.pages, pendingState)
 		}
 	}
@@ -64,6 +67,8 @@ abstract class BaseReaderFragment<B : ViewBinding> :
 	}
 
 	override fun onDestroyView() {
+		pageCurl?.detach()
+		pageCurl = null
 		viewModel.saveCurrentState(getCurrentState())
 		readerAdapter = null
 		super.onDestroyView()
@@ -75,8 +80,6 @@ abstract class BaseReaderFragment<B : ViewBinding> :
 		}
 
 	protected fun isAnimationEnabled(): Boolean = context?.isAnimationsEnabled == true && viewModel.pageAnimation.value != ReaderAnimation.NONE
-
-	protected fun isCurlEnabled(): Boolean = isAnimationEnabled() && viewModel.pageAnimation.value == ReaderAnimation.BEST_APPEARANCE
 
 	abstract fun switchPageBy(delta: Int)
 

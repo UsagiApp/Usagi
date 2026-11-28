@@ -28,11 +28,10 @@ import org.draken.usagi.core.util.ext.resetTransformations
 import org.draken.usagi.databinding.FragmentReaderPagerBinding
 import org.draken.usagi.reader.domain.PageLoader
 import org.draken.usagi.reader.ui.ReaderState
-import org.draken.usagi.reader.ui.pager.curl.PageCurlController
-import org.draken.usagi.reader.ui.pager.curl.PagerCurlScene
 import org.draken.usagi.reader.ui.pager.standard.NoAnimPageTransformer
 import org.draken.usagi.reader.ui.pager.standard.PageAnimTransformer
 import org.draken.usagi.reader.ui.pager.standard.PageHolder
+import org.draken.usagi.reader.ui.pager.standard.PagerScrollListener
 import org.draken.usagi.reader.ui.pager.standard.PagerEventSupplier
 import org.draken.usagi.reader.ui.pager.standard.PagesAdapter
 import javax.inject.Inject
@@ -50,7 +49,6 @@ abstract class BasePagerReaderFragment :
 	lateinit var pageLoader: PageLoader
 
 	private var pagerLifecycleDispatcher: PagerLifecycleDispatcher? = null
-	private var pageCurl: PageCurlController? = null
 
 	override fun onCreateViewBinding(
 		inflater: LayoutInflater,
@@ -75,10 +73,6 @@ abstract class BasePagerReaderFragment :
 					registerOnPageChangeCallback(it)
 				}
 			adapter = readerAdapter
-			recyclerView?.let { rv ->
-				pageCurl =
-					PageCurlController(this, rv, PagerCurlScene(this), ::isCurlEnabled).also { it.attach() }
-			}
 		}
 
 		viewModel.pageAnimation.observe(viewLifecycleOwner) {
@@ -94,12 +88,16 @@ abstract class BasePagerReaderFragment :
 					view.resetTransformations()
 				}
 			}
+			if (it == ReaderAnimation.BEST_APPEARANCE && pageCurl == null) {
+				pageCurl = binding.pager.recyclerView?.let { rv -> PagerScrollListener(binding.pager, rv) }
+			} else if (it != ReaderAnimation.BEST_APPEARANCE) {
+				pageCurl?.detach()
+				pageCurl = null
+			}
 		}
 	}
 
 	override fun onDestroyView() {
-		pageCurl?.detach()
-		pageCurl = null
 		pagerLifecycleDispatcher = null
 		requireViewBinding().pager.adapter = null
 		super.onDestroyView()
@@ -179,6 +177,7 @@ abstract class BasePagerReaderFragment :
 		position: Int,
 		smooth: Boolean,
 	) {
+		pageCurl?.reset()
 		with(requireViewBinding().pager) {
 			setCurrentItem(
 				position,

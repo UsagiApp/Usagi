@@ -24,8 +24,6 @@ import org.draken.usagi.reader.ui.ReaderState
 import org.draken.usagi.reader.ui.pager.BaseReaderAdapter
 import org.draken.usagi.reader.ui.pager.BaseReaderFragment
 import org.draken.usagi.reader.ui.pager.ReaderPage
-import org.draken.usagi.reader.ui.pager.curl.DoublePageCurlScene
-import org.draken.usagi.reader.ui.pager.curl.PageCurlController
 import javax.inject.Inject
 import kotlin.math.absoluteValue
 import kotlin.math.sign
@@ -42,7 +40,6 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 	lateinit var settings: AppSettings
 
 	private var recyclerLifecycleDispatcher: RecyclerViewLifecycleDispatcher? = null
-	private var pageCurl: PageCurlController? = null
 
 	override fun onCreateViewBinding(
 		inflater: LayoutInflater,
@@ -63,22 +60,21 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 			addOnScrollListener(PageScrollListener())
 			addOnScrollListener(DoublePageAnimTransformer(viewModel.pageAnimation))
 			DoublePageSnapHelper(settings).attachToRecyclerView(this)
-			pageCurl =
-				PageCurlController(this, this, DoublePageCurlScene(this, ::scrollToSpread), ::isCurlEnabled)
-					.also { it.attach() }
 		}
 		viewModel.pageAnimation.observe(viewLifecycleOwner) {
-			(binding.recyclerView.layoutManager as? DoublePageLayoutManager)?.let { lm ->
-				lm.prefetchFullSpread = it == ReaderAnimation.BEST_APPEARANCE
-				binding.recyclerView.requestLayout()
+			val isCurl = it == ReaderAnimation.BEST_APPEARANCE
+			if (isCurl && pageCurl == null) {
+				pageCurl = DoublePageScrollListener(binding.recyclerView)
+			} else if (!isCurl) {
+				pageCurl?.detach()
+				pageCurl = null
 			}
+			(binding.recyclerView.layoutManager as? DoublePageLayoutManager)?.prefetchFullSpread = isCurl
 			binding.recyclerView.scrollBy(0, 0)
 		}
 	}
 
 	override fun onDestroyView() {
-		pageCurl?.detach()
-		pageCurl = null
 		recyclerLifecycleDispatcher = null
 		requireViewBinding().recyclerView.adapter = null
 		super.onDestroyView()
@@ -175,10 +171,7 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 		position: Int,
 		smooth: Boolean,
 	) {
-		scrollToSpread(position)
-	}
-
-	private fun scrollToSpread(position: Int) {
+		pageCurl?.reset()
 		val lm = viewBinding?.recyclerView?.layoutManager as? LinearLayoutManager ?: return
 		lm.scrollToPositionWithOffset(position.toPagePosition(), 0)
 	}
