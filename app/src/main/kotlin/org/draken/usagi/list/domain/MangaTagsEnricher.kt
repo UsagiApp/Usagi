@@ -8,6 +8,7 @@ import kotlinx.coroutines.sync.withPermit
 import org.draken.usagi.core.cache.MemoryContentCache
 import org.draken.usagi.core.model.LocalMangaSource
 import org.draken.usagi.core.parser.MangaRepository
+import org.draken.usagi.core.parser.external.tachiyomi.ExternalMangaRepository
 import org.draken.usagi.core.util.SynchronizedSieveCache
 import tsuki.model.Manga
 import tsuki.model.MangaTag
@@ -36,7 +37,8 @@ class MangaTagsEnricher
 			exclusion: ExcludedTags,
 		): List<Manga> {
 			// Local items are read from files, resolving their details would parse every file in the list
-			if (repository.source is LocalMangaSource) return manga
+			// TODO: optimize TsukiMix so this filter can be applied without impacting performance
+			if (repository.source is LocalMangaSource || repository is ExternalMangaRepository) return manga
 			if (!exclusion.isNotEmpty) return manga
 			val missing = manga.filter { it.tags.isEmpty() }.distinctBy { it.url }
 			if (missing.isEmpty()) return manga
