@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Headers
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.draken.usagi.core.exceptions.CloudFlareException
@@ -99,7 +100,7 @@ class WebViewExecutor
 			config: InterceptionConfig,
 		): List<InterceptedRequest> {
 			val parsedUrl = url.toHttpUrlOrNull() ?: throw IllegalArgumentException("Only http/https URLs are supported")
-			val timeoutMs = config.timeoutMs.coerceAtMost(MAX_INTERCEPT_TIMEOUT_MS)
+			val timeoutMs = config.timeout.coerceAtMost(MAX_INTERCEPT_TIMEOUT_MS)
 			val maxRequests = config.maxRequests.coerceAtMost(MAX_INTERCEPT_REQUESTS)
 			return mutex.withLock {
 				withContext(Dispatchers.Main.immediate) {
@@ -107,16 +108,16 @@ class WebViewExecutor
 					val captured = mutableListOf<InterceptedRequest>()
 					var scriptHandler: ScriptHandler? = null
 					try {
-						config.userAgent?.sanitizeHeaderValue()?.takeIf { it.isNotBlank() }?.let {
+						config.userAgent.sanitizeHeaderValue().takeIf { it.isNotBlank() }?.let {
 							webView.settings.userAgentString = it
 						}
 						if (config.blockImages) {
 							webView.settings.loadsImagesAutomatically = false
 							webView.settings.blockNetworkImage = true
 						}
-						val script = config.pageScript?.takeIf { it.isNotBlank() }
+						val script = config.script?.takeIf { it.isNotBlank() }
 						if (script != null &&
-							config.injectOnStart &&
+							config.onStart &&
 							WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 						) {
 							scriptHandler =
@@ -283,7 +284,7 @@ class WebViewExecutor
 				url: String?,
 				favicon: Bitmap?,
 			) {
-				if (script != null && config.injectOnStart && !documentStartAttached) {
+				if (script != null && config.onStart && !documentStartAttached) {
 					view?.evaluateJavascript(script, null)
 				}
 			}
@@ -292,7 +293,7 @@ class WebViewExecutor
 				view: WebView?,
 				url: String?,
 			) {
-				if (script != null && !config.injectOnStart) {
+				if (script != null && !config.onStart) {
 					view?.evaluateJavascript(script, null)
 				}
 			}
@@ -327,7 +328,7 @@ class WebViewExecutor
 								InterceptedRequest(
 									url = url,
 									method = method,
-									headers = headers,
+									headers = headers.toSafeHeaders(),
 									timestamp = System.currentTimeMillis(),
 								),
 							)
@@ -339,6 +340,17 @@ class WebViewExecutor
 				}
 				return true
 			}
+
+			private fun Map<String, String>.toSafeHeaders(): Headers =
+				Headers.Builder().apply {
+					for ((name, value) in this@toSafeHeaders) {
+						try {
+							add(name, value)
+						} catch (e: IllegalArgumentException) {
+							e.printStackTraceDebug()
+						}
+					}
+				}.build()
 		}
 
 		private companion object {
