@@ -8,15 +8,21 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnLayout
 import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
 import androidx.preference.Preference
 import androidx.preference.TwoStatePreference
 import dagger.hilt.android.AndroidEntryPoint
 import org.draken.usagi.R
+import org.draken.usagi.core.nav.router
 import org.draken.usagi.core.os.AppShortcutManager
 import org.draken.usagi.core.prefs.AppSettings
+import org.draken.usagi.core.prefs.ColorScheme
 import org.draken.usagi.core.prefs.ListMode
+import org.draken.usagi.core.prefs.PaletteStyle
 import org.draken.usagi.core.prefs.ProgressIndicatorMode
 import org.draken.usagi.core.prefs.ScreenshotsPolicy
 import org.draken.usagi.core.prefs.SearchSuggestionType
@@ -28,11 +34,14 @@ import org.draken.usagi.core.util.ext.postDelayed
 import org.draken.usagi.core.util.ext.setDefaultValueCompat
 import org.draken.usagi.core.util.ext.sortedWithSafe
 import org.draken.usagi.core.util.ext.toList
+import org.draken.usagi.settings.appearance.PickColorPreference
+import org.draken.usagi.settings.appearance.SchemePreviewDrawable
 import org.draken.usagi.settings.protect.ProtectSetupActivity
 import org.draken.usagi.settings.utils.ActivityListPreference
 import org.draken.usagi.settings.utils.MultiSummaryProvider
 import org.draken.usagi.settings.utils.PercentSummaryProvider
 import org.draken.usagi.settings.utils.SliderPreference
+import org.draken.usagi.settings.utils.ThemeChooserPreference
 import tsuki.util.mapToSet
 import tsuki.util.names
 import tsuki.util.toTitleCase
@@ -54,6 +63,16 @@ class AppearanceSettingsFragment :
 	) {
 		addPreferencesFromResource(R.xml.pref_appearance)
 		findPreference<SliderPreference>(AppSettings.KEY_GRID_SIZE)?.summaryProvider = PercentSummaryProvider()
+		findPreference<ListPreference>(AppSettings.KEY_PALETTE_STYLE)?.run {
+			entries = PaletteStyle.entries.map { getString(it.titleResId) }.toTypedArray()
+			entryValues = PaletteStyle.entries.names()
+			setDefaultValueCompat(PaletteStyle.SYSTEM.name)
+			isVisible = settings.colorScheme == ColorScheme.MONET || settings.colorScheme == ColorScheme.CUSTOM
+		}
+		findPreference<PickColorPreference>(AppSettings.KEY_CUSTOM_THEME_COLOR)?.run {
+			color = settings.customThemeColor
+			isVisible = settings.colorScheme == ColorScheme.CUSTOM
+		}
 		findPreference<ListPreference>(AppSettings.KEY_LIST_MODE)?.run {
 			entryValues = ListMode.entries.names()
 			setDefaultValueCompat(ListMode.GRID.name)
@@ -96,6 +115,7 @@ class AppearanceSettingsFragment :
 			pref.values = settings.searchSuggestionTypes.mapToSet { it.name }
 		}
 		bindNavSummary()
+		bindPreview()
 	}
 
 	override fun onViewCreated(
@@ -104,6 +124,7 @@ class AppearanceSettingsFragment :
 	) {
 		super.onViewCreated(view, savedInstanceState)
 		settings.subscribe(this)
+		view.rootView.doOnLayout { bindPreview() }
 	}
 
 	override fun onDestroyView() {
@@ -116,13 +137,24 @@ class AppearanceSettingsFragment :
 		key: String?,
 	) {
 		when (key) {
+			AppSettings.KEY_GRID_SIZE, AppSettings.KEY_LIST_MODE, AppSettings.KEY_LIST_MODE_HISTORY, AppSettings.KEY_QUICK_FILTER -> {
+				bindPreview()
+			}
+
 			AppSettings.KEY_THEME -> {
 				AppCompatDelegate.setDefaultNightMode(settings.theme)
 			}
 
-			AppSettings.KEY_COLOR_THEME,
-			AppSettings.KEY_THEME_AMOLED,
-			-> {
+			AppSettings.KEY_COLOR_THEME, AppSettings.KEY_PALETTE_STYLE -> {
+				activityRecreationHandle.recreateAll()
+			}
+
+			AppSettings.KEY_CUSTOM_THEME_COLOR -> {
+				findPreference<PickColorPreference>(AppSettings.KEY_CUSTOM_THEME_COLOR)?.color = settings.customThemeColor
+				activityRecreationHandle.recreateAll()
+			}
+
+			AppSettings.KEY_THEME_AMOLED, AppSettings.KEY_EXPRESSIVE_COMPONENTS -> {
 				postRestart()
 			}
 
@@ -132,6 +164,7 @@ class AppearanceSettingsFragment :
 
 			AppSettings.KEY_NAV_MAIN -> {
 				bindNavSummary()
+				bindPreview()
 			}
 
 			AppSettings.KEY_APP_PASSWORD -> {
@@ -143,6 +176,11 @@ class AppearanceSettingsFragment :
 
 	override fun onPreferenceTreeClick(preference: Preference): Boolean {
 		return when (preference.key) {
+			AppSettings.KEY_CUSTOM_THEME_COLOR -> {
+				router.showPickColorDialog()
+				true
+			}
+
 			AppSettings.KEY_PROTECT_APP -> {
 				val pref = (preference as? TwoStatePreference ?: return false)
 				if (pref.isChecked) {
@@ -161,7 +199,7 @@ class AppearanceSettingsFragment :
 	}
 
 	private fun postRestart() {
-		viewLifecycleOwner.lifecycle.postDelayed(400) {
+		viewLifecycleOwner.lifecycle.postDelayed(200) {
 			activityRecreationHandle.recreateAll()
 		}
 	}
@@ -197,5 +235,30 @@ class AppearanceSettingsFragment :
 			settings.mainNavItems.joinToString {
 				getString(it.title)
 			}
+	}
+
+	private fun bindPreview() {
+		val dm = resources.displayMetrics
+		val root = view?.rootView?.takeIf { it.width > 0 && it.height > 0 }
+		val (w, h, insets) =
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+				val m = requireActivity().windowManager.currentWindowMetrics
+				Triple(m.bounds.width(), m.bounds.height(), WindowInsetsCompat.toWindowInsetsCompat(m.windowInsets))
+			} else {
+				Triple(root?.width ?: dm.widthPixels, root?.height ?: dm.heightPixels, root?.let(ViewCompat::getRootWindowInsets))
+			}
+		val config =
+			SchemePreviewDrawable.Config(
+				widthDp = minOf(w, h) / dm.density,
+				heightDp = maxOf(w, h) / dm.density,
+				statusBarDp = (insets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0) / dm.density,
+				bottomInsetDp = (insets?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0) / dm.density,
+				showQuickFilters = settings.isQuickFilterEnabled,
+				navItems = settings.mainNavItems,
+				listMode = settings.historyListMode,
+				gridScale = settings.gridSize / 100f,
+			)
+		findPreference<ThemeChooserPreference>(AppSettings.KEY_COLOR_THEME)
+			?.bindPreview(settings.paletteStyle, settings.customThemeColor, config)
 	}
 }

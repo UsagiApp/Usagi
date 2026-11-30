@@ -90,6 +90,7 @@ import org.draken.usagi.search.ui.MangaListActivity
 import org.draken.usagi.search.ui.multi.SearchActivity
 import org.draken.usagi.settings.SettingsActivity
 import org.draken.usagi.settings.about.AppUpdateActivity
+import org.draken.usagi.settings.appearance.PickColorDialog
 import org.draken.usagi.settings.override.OverrideConfigActivity
 import org.draken.usagi.settings.reader.ReaderTapGridConfigActivity
 import org.draken.usagi.settings.sources.auth.SourceAuthActivity
@@ -423,6 +424,10 @@ class AppRouter private constructor(
 
 	fun showDirectorySelectDialog() {
 		MangaDirectorySelectDialog().showDistinct()
+	}
+
+	fun showPickColorDialog() {
+		PickColorDialog().showDistinct()
 	}
 
 	fun showFavoriteDialog(manga: Manga) = showFavoriteDialog(setOf(manga))
