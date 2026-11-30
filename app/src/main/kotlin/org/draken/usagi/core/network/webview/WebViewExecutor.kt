@@ -342,15 +342,17 @@ class WebViewExecutor
 			}
 
 			private fun Map<String, String>.toSafeHeaders(): Headers =
-				Headers.Builder().apply {
-					for ((name, value) in this@toSafeHeaders) {
-						try {
-							add(name, value)
-						} catch (e: IllegalArgumentException) {
-							e.printStackTraceDebug()
+				Headers
+					.Builder()
+					.apply {
+						for ((name, value) in this@toSafeHeaders) {
+							try {
+								add(name, value)
+							} catch (e: IllegalArgumentException) {
+								e.printStackTraceDebug()
+							}
 						}
-					}
-				}.build()
+					}.build()
 		}
 
 		private companion object {
