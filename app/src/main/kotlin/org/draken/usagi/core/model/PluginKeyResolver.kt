@@ -33,13 +33,41 @@ class PluginKeyResolver
 			if (map.isEmpty()) return
 			database.withTransaction {
 				for ((short, compound) in map) {
-					database.getSourcesDao().mergeLegacyPluginSourceKeys(short, compound)
+					database.getSourcesDao().mergeSourceKeys(short, compound)
 					database.getMangaDao().rewriteStoredSourceKey(short, compound)
 					database.getChaptersDao().rewriteStoredSourceKey(short, compound)
 				}
 			}
 			for ((short, compound) in map) {
 				savedFiltersRepository.remapFiltersStorageKey(short, compound)
+			}
+		}
+
+		/** Migrates stored keys after a native plugin file is renamed. */
+		suspend fun renamePluginJarKeys(
+			database: MangaDatabase,
+			savedFiltersRepository: SavedFiltersRepository,
+			oldJarName: String,
+			newJarName: String,
+		) {
+			if (oldJarName == newJarName) return
+			val sourceNames =
+				MangaSourceRegistry.snapshot.sources
+					.filterIsInstance<PluginMangaSource>()
+					.filter { it.jarName == newJarName }
+					.map { it.sourceName }
+					.toSet()
+			if (sourceNames.isEmpty()) return
+			val keys = sourceNames.map { "${oldJarName}:${it}" to "${newJarName}:${it}" }
+			database.withTransaction {
+				for ((oldKey, newKey) in keys) {
+					database.getSourcesDao().mergeSourceKeys(oldKey, newKey)
+					database.getMangaDao().rewriteStoredSourceKey(oldKey, newKey)
+					database.getChaptersDao().rewriteStoredSourceKey(oldKey, newKey)
+				}
+			}
+			for ((oldKey, newKey) in keys) {
+				savedFiltersRepository.remapFiltersStorageKey(oldKey, newKey)
 			}
 		}
 	}

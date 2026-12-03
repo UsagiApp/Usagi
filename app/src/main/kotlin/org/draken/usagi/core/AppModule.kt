@@ -53,6 +53,7 @@ import org.draken.usagi.core.os.NetworkState
 import org.draken.usagi.core.parser.MangaLoaderContextImpl
 import org.draken.usagi.core.parser.favicon.FaviconFetcher
 import org.draken.usagi.core.prefs.AppSettings
+import org.draken.usagi.core.prefs.RepositoryNames
 import org.draken.usagi.core.ui.image.CoilImageGetter
 import org.draken.usagi.core.ui.util.ActivityRecreationHandle
 import org.draken.usagi.core.util.FileSize
@@ -294,9 +295,9 @@ interface AppModule {
 		fun provideExtRuntime(
 			installedManager: Manager,
 			directManager: NativeExtManager,
-			catalogProvider: ExtensionProvider,
 			database: MangaDatabase,
 			settings: AppSettings,
+			repositoryNames: RepositoryNames,
 		): ExtRuntime =
 			ExtRuntime(
 				installedManager = installedManager,
@@ -317,7 +318,7 @@ interface AppModule {
 					},
 				sourcesPublisher =
 					{ sources ->
-						Metadata.update(directManager.installed.value) { catalogProvider.repositoryName(it) }
+						Metadata.update(directManager.installed.value) { repositoryNames.resolve(it) }
 						val non = MangaSourceRegistry.sources.filterNot { it is Manga }
 						MangaSourceRegistry.publish(non + sources)
 					},

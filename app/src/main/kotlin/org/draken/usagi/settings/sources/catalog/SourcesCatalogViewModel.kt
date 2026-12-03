@@ -35,6 +35,7 @@ import org.draken.usagi.core.model.isExternalSource
 import org.draken.usagi.core.model.unwrap
 import org.draken.usagi.core.parser.external.ExternalMangaSource
 import org.draken.usagi.core.prefs.AppSettings
+import org.draken.usagi.core.prefs.RepositoryNames
 import org.draken.usagi.core.ui.BaseViewModel
 import org.draken.usagi.core.ui.util.ReversibleAction
 import org.draken.usagi.core.util.ext.MutableEventFlow
@@ -69,6 +70,7 @@ class SourcesCatalogViewModel
 		private val installedExtManager: InstalledExtManager,
 		private val runtime: ExtRuntime,
 		private val catalogProvider: ExtensionProvider,
+		private val repositoryNames: RepositoryNames,
 	) : BaseViewModel() {
 		val scopedRepositoryUrl: String? = savedStateHandle.get<String>(EXTRA_REPOSITORY_URL)?.takeIf { it.isNotBlank() }
 		val isScopedMode get() = scopedRepositoryUrl != null
@@ -469,7 +471,7 @@ class SourcesCatalogViewModel
 					continue
 				}
 				val custom =
-					catalogProvider.repositoryName(art.repositoryUrl)
+					repositoryNames.resolve(art.repositoryUrl)
 						?: DirectExternalPluginMetadata.get(art.packageName)
 				val ext =
 					SourceCatalogItem.Extension(
