@@ -956,4 +956,19 @@
     <string name="excluded_tags">Áp dụng loại bỏ các thể loại ra khỏi tất cả truyện</string>
     <string name="excluded_tags_summary">Truyện có chứa tất cả các thể loại này sẽ không được hiển thị trong danh sách khi duyệt với nguồn, tìm kiếm hay truyện tương tự</string>
     <string name="excluded_tags_empty">Không có thể loại nào được ghi nhận</string>
+    <string name="theme_name_custom">Tùy chỉnh</string>
+    <string name="theme_color">Màu của chủ đề</string>
+    <string name="hex_code">Mã màu</string>
+    <string name="expressive_style">Phong cách Expressive mới</string>
+    <string name="expressive_components_summary">Kích hoạt các nút bấm, thanh công cụ, hình khối và tiêu đề theo giao diện Material 3 Expressive mới</string>
+    <string name="palette_style">Kiểu bảng màu</string>
+    <string name="palette_style_tonal_spot">Theo tông điểm</string>
+    <string name="palette_style_neutral">Loại trung tính</string>
+    <string name="palette_style_vibrant">Loại rực rỡ</string>
+    <string name="palette_style_expressive">Loại biểu cảm</string>
+    <string name="palette_style_fidelity">Loại trung thực</string>
+    <string name="palette_style_content">Loại nội dung</string>
+    <string name="palette_style_rainbow">Loại cầu vòng</string>
+    <string name="palette_style_fruit_salad">Loại Salad trái cây</string>
+    <string name="palette_style_monochrome">Loại đơn sắc</string>
 </resources>
