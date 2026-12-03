@@ -13,7 +13,7 @@
         android:title="@string/palette_style"
         app:useSimpleSummaryProvider="true" />
 
-    <org.draken.usagi.settings.appearance.PickColorPreference
+    <org.draken.usagi.settings.appearance.ColorSchemePreference
         android:key="custom_theme_color"
         android:title="@string/theme_color" />
 

@@ -25,7 +25,7 @@
 				android:orientation="horizontal" />
 		</HorizontalScrollView>
 
-		<org.draken.usagi.core.ui.widgets.HsvColorPickerView
+		<org.draken.usagi.core.ui.widgets.ColorPickerView
 			android:id="@+id/picker"
 			android:layout_width="match_parent"
 			android:layout_height="220dp"

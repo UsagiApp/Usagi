@@ -19,9 +19,9 @@ import org.draken.usagi.core.ui.BaseListAdapter
 import org.draken.usagi.core.ui.list.OnListItemClickListener
 import org.draken.usagi.databinding.PreferenceThemeBinding
 import org.draken.usagi.list.ui.adapter.ListItemType
-import org.draken.usagi.settings.appearance.ColorSchemeModel
-import org.draken.usagi.settings.appearance.SchemePreviewDrawable
-import org.draken.usagi.settings.appearance.colorSchemeAD
+import org.draken.usagi.settings.appearance.ColorSchemeDrawable
+import org.draken.usagi.settings.appearance.adapter.colorSchemeAD
+import org.draken.usagi.settings.appearance.model.ColorSchemeModel
 import java.lang.ref.WeakReference
 
 class ThemeChooserPreference
@@ -41,7 +41,7 @@ class ThemeChooserPreference
 
 		@ColorInt
 		private var customColor = Color.TRANSPARENT
-		private var pvConfig: SchemePreviewDrawable.Config? = null
+		private var pvConfig: ColorSchemeDrawable.Config? = null
 		private var rvRef: WeakReference<RecyclerView>? = null
 		private var scrollState: Parcelable? = null
 		private var hasScrolledToSelection = false
@@ -68,7 +68,7 @@ class ThemeChooserPreference
 		fun bindPreview(
 			paletteStyle: PaletteStyle,
 			@ColorInt customColor: Int,
-			config: SchemePreviewDrawable.Config,
+			config: ColorSchemeDrawable.Config,
 		) {
 			if (this.palette != paletteStyle ||
 				this.customColor != customColor ||

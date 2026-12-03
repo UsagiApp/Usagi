@@ -7,9 +7,9 @@ import androidx.annotation.ColorInt
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import org.draken.usagi.R
-import org.draken.usagi.core.util.ext.toHexColor
+import org.draken.usagi.core.util.ext.toHex
 
-class PickColorPreference
+class ColorSchemePreference
 	@JvmOverloads
 	constructor(
 		context: Context,
@@ -20,7 +20,7 @@ class PickColorPreference
 			set(value) {
 				if (field == value) return
 				field = value
-				summary = value.toHexColor()
+				summary = value.toHex()
 				notifyChanged()
 			}
 

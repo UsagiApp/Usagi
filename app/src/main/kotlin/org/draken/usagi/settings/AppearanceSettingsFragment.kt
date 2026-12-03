@@ -34,8 +34,8 @@ import org.draken.usagi.core.util.ext.postDelayed
 import org.draken.usagi.core.util.ext.setDefaultValueCompat
 import org.draken.usagi.core.util.ext.sortedWithSafe
 import org.draken.usagi.core.util.ext.toList
-import org.draken.usagi.settings.appearance.PickColorPreference
-import org.draken.usagi.settings.appearance.SchemePreviewDrawable
+import org.draken.usagi.settings.appearance.ColorSchemeDrawable
+import org.draken.usagi.settings.appearance.ColorSchemePreference
 import org.draken.usagi.settings.protect.ProtectSetupActivity
 import org.draken.usagi.settings.utils.ActivityListPreference
 import org.draken.usagi.settings.utils.MultiSummaryProvider
@@ -69,7 +69,7 @@ class AppearanceSettingsFragment :
 			setDefaultValueCompat(PaletteStyle.SYSTEM.name)
 			isVisible = settings.colorScheme == ColorScheme.MONET || settings.colorScheme == ColorScheme.CUSTOM
 		}
-		findPreference<PickColorPreference>(AppSettings.KEY_CUSTOM_THEME_COLOR)?.run {
+		findPreference<ColorSchemePreference>(AppSettings.KEY_CUSTOM_THEME_COLOR)?.run {
 			color = settings.customThemeColor
 			isVisible = settings.colorScheme == ColorScheme.CUSTOM
 		}
@@ -150,7 +150,7 @@ class AppearanceSettingsFragment :
 			}
 
 			AppSettings.KEY_CUSTOM_THEME_COLOR -> {
-				findPreference<PickColorPreference>(AppSettings.KEY_CUSTOM_THEME_COLOR)?.color = settings.customThemeColor
+				findPreference<ColorSchemePreference>(AppSettings.KEY_CUSTOM_THEME_COLOR)?.color = settings.customThemeColor
 				activityRecreationHandle.recreateAll()
 			}
 
@@ -177,7 +177,7 @@ class AppearanceSettingsFragment :
 	override fun onPreferenceTreeClick(preference: Preference): Boolean {
 		return when (preference.key) {
 			AppSettings.KEY_CUSTOM_THEME_COLOR -> {
-				router.showPickColorDialog()
+				router.showColorDialog()
 				true
 			}
 
@@ -199,7 +199,7 @@ class AppearanceSettingsFragment :
 	}
 
 	private fun postRestart() {
-		viewLifecycleOwner.lifecycle.postDelayed(200) {
+		viewLifecycleOwner.lifecycle.postDelayed(400) {
 			activityRecreationHandle.recreateAll()
 		}
 	}
@@ -248,7 +248,7 @@ class AppearanceSettingsFragment :
 				Triple(root?.width ?: dm.widthPixels, root?.height ?: dm.heightPixels, root?.let(ViewCompat::getRootWindowInsets))
 			}
 		val config =
-			SchemePreviewDrawable.Config(
+			ColorSchemeDrawable.Config(
 				widthDp = minOf(w, h) / dm.density,
 				heightDp = maxOf(w, h) / dm.density,
 				statusBarDp = (insets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0) / dm.density,

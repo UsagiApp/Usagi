@@ -1,5 +1,6 @@
 package org.draken.usagi.core.ui.widgets
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -13,7 +14,8 @@ import android.view.View
 import androidx.annotation.ColorInt
 import org.draken.usagi.R
 
-class HsvColorPickerView
+@SuppressLint("ClickableViewAccessibility")
+class ColorPickerView
 	@JvmOverloads
 	constructor(
 		context: Context,
@@ -86,8 +88,6 @@ class HsvColorPickerView
 			drawThumb(canvas, squareRect.left + hsv[1] * squareRect.width(), squareRect.top + (1f - hsv[2]) * squareRect.height())
 			drawThumb(canvas, hueRect.left + hsv[0] / 360f * hueRect.width(), hueRect.centerY())
 		}
-
-		override fun performClick() = super.performClick()
 
 		override fun onTouchEvent(event: MotionEvent): Boolean {
 			when (event.actionMasked) {

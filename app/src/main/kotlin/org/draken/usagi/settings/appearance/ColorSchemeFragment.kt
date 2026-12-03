@@ -18,12 +18,12 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.draken.usagi.R
 import org.draken.usagi.core.prefs.AppSettings
 import org.draken.usagi.core.ui.AlertDialogFragment
-import org.draken.usagi.core.util.ext.toHexColor
-import org.draken.usagi.databinding.DialogColorBinding
+import org.draken.usagi.core.util.ext.toHex
+import org.draken.usagi.databinding.DialogColorPickerBinding
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class PickColorDialog : AlertDialogFragment<DialogColorBinding>() {
+class ColorSchemeFragment : AlertDialogFragment<DialogColorPickerBinding>() {
 	@Inject
 	lateinit var settings: AppSettings
 	private var color = Color.BLACK
@@ -31,10 +31,10 @@ class PickColorDialog : AlertDialogFragment<DialogColorBinding>() {
 	override fun onCreateViewBinding(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
-	) = DialogColorBinding.inflate(inflater, container, false)
+	) = DialogColorPickerBinding.inflate(inflater, container, false)
 
 	override fun onViewBindingCreated(
-		binding: DialogColorBinding,
+		binding: DialogColorPickerBinding,
 		savedInstanceState: Bundle?,
 	) {
 		super.onViewBindingCreated(binding, savedInstanceState)
@@ -46,7 +46,7 @@ class PickColorDialog : AlertDialogFragment<DialogColorBinding>() {
 			val swatch =
 				ImageView(ctx).apply {
 					tag = seed
-					contentDescription = seed.toHexColor()
+					contentDescription = seed.toHex()
 					scaleType = ImageView.ScaleType.CENTER
 					background =
 						GradientDrawable().apply {
@@ -90,7 +90,7 @@ class PickColorDialog : AlertDialogFragment<DialogColorBinding>() {
 		color = ColorUtils.setAlphaComponent(value, 0xFF)
 		val binding = viewBinding ?: return
 		if (binding.picker.color != color) binding.picker.color = color
-		val hex = color.toHexColor().removePrefix("#")
+		val hex = color.toHex().removePrefix("#")
 		if (!binding.editHex.text.contentEquals(hex, ignoreCase = true)) {
 			binding.editHex.setText(hex)
 			binding.editHex.setSelection(hex.length)

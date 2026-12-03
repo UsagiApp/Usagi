@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
 import androidx.appcompat.R as appcompatR
 import com.google.android.material.R as materialR
 
-class SchemePreviewDrawable(
+class ColorSchemeDrawable(
 	private val assets: Assets,
 ) : PaintDrawable() {
 	override val paint = Paint(Paint.ANTI_ALIAS_FLAG)
