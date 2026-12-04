@@ -144,6 +144,9 @@ class MainActivity :
 				settings = settings,
 			)
 		navigationDelegate.addOnFragmentChangedListener(this)
+		viewBinding.textViewTitle?.let { tv ->
+			navigationDelegate.observeTitle().observe(this) { tv.text = it }
+		}
 		isFloatNav = settings.isFloatingNav
 		viewBinding.bottomNav?.isVisible = !isFloatNav
 		viewBinding.floatingNavContainer?.isVisible = isFloatNav
@@ -155,9 +158,6 @@ class MainActivity :
 		if (isFloatNav && floatingContent != null) navigationDelegate.attach(floatingContent)
 		navigationDelegate.onCreate(this, savedInstanceState)
 		supportFragmentManager.executePendingTransactions()
-		viewBinding.textViewTitle?.let { tv ->
-			navigationDelegate.observeTitle().observe(this) { tv.text = it }
-		}
 
 		addMenuProvider(MainMenuProvider(router, viewModel))
 
