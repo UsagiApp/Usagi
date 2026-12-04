@@ -520,6 +520,9 @@ class AppSettings
 		val isReaderBarTransparent: Boolean
 			get() = prefs.getBoolean(KEY_READER_BAR_TRANSPARENT, true)
 
+		val isColoredIcon: Boolean
+			get() = prefs.getBoolean(KEY_READER_IS_COLORED_ICON, true)
+
 		val topBarOpacity: Int
 			get() = prefs.getInt(KEY_READER_TOP_BAR_OPACITY, 50).coerceIn(50, 100)
 
@@ -977,6 +980,7 @@ class AppSettings
 			const val KEY_READER_TOP_BAR_OPACITY = "reader_top_bar_opacity"
 			const val KEY_READER_BOTTOM_BAR_OPACITY = "reader_bottom_bar_opacity"
 			const val KEY_READER_IS_FLOAT_BAR = "is_float_bar"
+			const val KEY_READER_IS_COLORED_ICON = "is_colored_ic"
 			const val KEY_READER_CHAPTER_TOAST = "reader_chapter_toast"
 			const val KEY_READER_BACKGROUND = "reader_background"
 			const val KEY_READER_SCREEN_ON = "reader_screen_on"

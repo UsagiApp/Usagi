@@ -141,6 +141,7 @@ class ReaderActivity :
 				AppSettings.KEY_READER_TOP_BAR_OPACITY,
 				AppSettings.KEY_READER_BOTTOM_BAR_OPACITY,
 				AppSettings.KEY_READER_IS_FLOAT_BAR,
+				AppSettings.KEY_READER_IS_COLORED_ICON,
 				-> applyReaderBarsAppearance()
 			}
 		}
@@ -623,6 +624,9 @@ class ReaderActivity :
 		val topColored = ColorUtils.setAlphaComponent(barColor, readerBarBgAlpha(settings.topBarOpacity))
 		viewBinding.appbarTop.setBackgroundColor(topColored)
 		viewBinding.toolbar.setBackgroundColor(Color.TRANSPARENT)
+		val attr = if (settings.isColoredIcon) appcompatR.attr.colorPrimary else materialR.attr.colorOnSurfaceVariant
+		viewBinding.toolbar.setNavigationIconTint(MaterialColors.getColor(viewBinding.root, attr))
+		viewBinding.actionsView.setIcons(settings.isColoredIcon)
 		applyBottomBarLayout()
 		viewBinding.root.removeCallbacks(updateToastPositionRunnable)
 		viewBinding.root.post(updateToastPositionRunnable)

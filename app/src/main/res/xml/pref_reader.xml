@@ -70,6 +70,11 @@
 			android:summary="@string/is_float_bar_summary"
 			android:title="@string/is_float_bar" />
 
+		<SwitchPreferenceCompat
+			android:defaultValue="true"
+			android:key="is_colored_ic"
+			android:title="@string/reader_is_colored_icon" />
+
 		<MultiSelectListPreference
 			android:entries="@array/reader_controls"
 			android:key="reader_controls"

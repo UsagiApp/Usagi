@@ -959,6 +959,7 @@
 	<string name="reader_appearance">Reader interface</string>
 	<string name="reader_appearance_summary">Customize layout, gestures and opacity in reader interface</string>
 	<string name="reader_top_bar_opacity">Title bar opacity</string>
+	<string name="reader_is_colored_icon">Theme-colored toolbar icons</string>
 	<string name="reader_bottom_bar_opacity">Action bar opacity</string>
 	<string name="is_float_bar">Floating action bar</string>
 	<string name="is_float_bar_summary">Display the reader action bar (at the bottom) as a floating bar instead of a dock bar</string>
