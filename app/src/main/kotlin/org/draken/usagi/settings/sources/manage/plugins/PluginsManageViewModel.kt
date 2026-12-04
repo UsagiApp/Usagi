@@ -23,6 +23,7 @@ import org.draken.usagi.core.model.PluginKeyResolver
 import org.draken.usagi.core.parser.MangaDynamicRepository
 import org.draken.usagi.core.parser.PluginFileLoader
 import org.draken.usagi.core.prefs.AppSettings
+import org.draken.usagi.core.prefs.RepositoryNames
 import org.draken.usagi.core.ui.BaseViewModel
 import org.draken.usagi.core.util.ext.MutableEventFlow
 import org.draken.usagi.core.util.ext.call
@@ -59,6 +60,7 @@ class PluginsManageViewModel
 		private val directManager: NativeExtManager,
 		private val runtime: ExtRuntime,
 		private val catalogProvider: ExtensionProvider,
+		private val repositoryNames: RepositoryNames,
 	) : BaseViewModel() {
 		val content = MutableStateFlow<List<PluginManageItem>>(emptyList())
 		val selectedPlugins = MutableStateFlow<Set<String>>(emptySet())
@@ -218,9 +220,9 @@ class PluginsManageViewModel
 			name: String,
 		) {
 			launchJob(Dispatchers.Default) {
-				catalogProvider.setRepositoryName(item.repositoryUrl, name)
+				repositoryNames.set(item.repositoryUrl, name)
 				DirectExternalPluginMetadata.update(directManager.installed.value) {
-					catalogProvider.repositoryName(it)
+					repositoryNames.resolve(it)
 				}
 				refresh()
 				operationResult.call(OperationResult.Success(R.string.load_success))
@@ -289,6 +291,7 @@ class PluginsManageViewModel
 						pkgs.forEach { directManager.remove(it) }
 						item.artifacts.forEach { catalogProvider.restorePackage(it.packageName) }
 						catalogProvider.removeRepository(url)
+						repositoryNames.remove(url)
 					} else {
 						hasLocal = true
 						try {
@@ -335,6 +338,7 @@ class PluginsManageViewModel
 						if (old.exists() && old.renameTo(new)) {
 							extProvider.renameDto(item.name, name)
 							reloadPlugins(dir)
+							pluginKeyResolver.renamePluginJarKeys(database, savedFiltersRepository, item.name, name)
 							true
 						} else {
 							false
@@ -374,7 +378,7 @@ class PluginsManageViewModel
 						val pkgs = (repoArts.map { it.packageName } + repoInst.map { it.packageName }).toSet()
 						val isLocal = url.startsWith("local:") || url.startsWith("installed:")
 						val label = if (isLocal) context.getString(R.string.local_storage) else parseRepoLabel(url)
-						val custom = catalogProvider.repositoryName(url)
+						val custom = repositoryNames.resolve(url)
 						val defaultDisp =
 							if (isLocal) {
 								repoInst.firstOrNull()?.name?.takeIf { it.isNotBlank() }
@@ -393,7 +397,7 @@ class PluginsManageViewModel
 						)
 					}.sortedBy { it.displayName.lowercase() }
 			DirectExternalPluginMetadata.update(directManager.installed.value) {
-				catalogProvider.repositoryName(it)
+				repositoryNames.resolve(it)
 			}
 			publishFiltered()
 		}

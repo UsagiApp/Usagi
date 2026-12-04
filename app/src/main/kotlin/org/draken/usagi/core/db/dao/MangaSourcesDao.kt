@@ -97,27 +97,27 @@ abstract class MangaSourcesDao {
 	): Int
 
 	@Transaction
-	open suspend fun mergeLegacyPluginSourceKeys(
-		short: String,
-		compound: String,
+	open suspend fun mergeSourceKeys(
+		oldKey: String,
+		newKey: String,
 	) {
-		val shortRow = findByKey(short) ?: return
-		val compoundRow = findByKey(compound)
-		if (compoundRow == null) {
-			renameSourcePrimaryKey(short, compound)
+		val oldRow = findByKey(oldKey) ?: return
+		val newRow = findByKey(newKey)
+		if (newRow == null) {
+			renameSourcePrimaryKey(oldKey, newKey)
 			return
 		}
 		val merged =
-			compoundRow.copy(
-				isEnabled = shortRow.isEnabled || compoundRow.isEnabled,
-				isPinned = shortRow.isPinned || compoundRow.isPinned,
-				sortKey = min(shortRow.sortKey, compoundRow.sortKey),
-				lastUsedAt = max(shortRow.lastUsedAt, compoundRow.lastUsedAt),
-				addedIn = min(shortRow.addedIn, compoundRow.addedIn),
-				cfState = if (shortRow.cfState != 0) shortRow.cfState else compoundRow.cfState,
+			newRow.copy(
+				isEnabled = oldRow.isEnabled || newRow.isEnabled,
+				isPinned = oldRow.isPinned || newRow.isPinned,
+				sortKey = min(oldRow.sortKey, newRow.sortKey),
+				lastUsedAt = max(oldRow.lastUsedAt, newRow.lastUsedAt),
+				addedIn = min(oldRow.addedIn, newRow.addedIn),
+				cfState = if (oldRow.cfState != 0) oldRow.cfState else newRow.cfState,
 			)
 		upsert(merged)
-		deleteByKey(short)
+		deleteByKey(oldKey)
 	}
 
 	fun observeAll(
