@@ -31,6 +31,7 @@ import org.draken.usagi.reader.ui.ReaderState
 import org.draken.usagi.reader.ui.pager.standard.NoAnimPageTransformer
 import org.draken.usagi.reader.ui.pager.standard.PageAnimTransformer
 import org.draken.usagi.reader.ui.pager.standard.PageHolder
+import org.draken.usagi.reader.ui.pager.standard.PagerScrollListener
 import org.draken.usagi.reader.ui.pager.standard.PagerEventSupplier
 import org.draken.usagi.reader.ui.pager.standard.PagesAdapter
 import javax.inject.Inject
@@ -78,7 +79,7 @@ abstract class BasePagerReaderFragment :
 			val transformer =
 				when (it) {
 					ReaderAnimation.NONE -> NoAnimPageTransformer(binding.pager.orientation)
-					ReaderAnimation.DEFAULT -> null
+					ReaderAnimation.DEFAULT, ReaderAnimation.BEST_APPEARANCE -> null
 					ReaderAnimation.ADVANCED -> onCreateAdvancedTransformer()
 				}
 			binding.pager.setPageTransformer(transformer)
@@ -86,6 +87,12 @@ abstract class BasePagerReaderFragment :
 				binding.pager.recyclerView?.children?.forEach { view ->
 					view.resetTransformations()
 				}
+			}
+			if (it == ReaderAnimation.BEST_APPEARANCE && pageCurl == null) {
+				pageCurl = binding.pager.recyclerView?.let { rv -> PagerScrollListener(binding.pager, rv) }
+			} else if (it != ReaderAnimation.BEST_APPEARANCE) {
+				pageCurl?.detach()
+				pageCurl = null
 			}
 		}
 	}
@@ -160,6 +167,7 @@ abstract class BasePagerReaderFragment :
 		)
 
 	override fun switchPageBy(delta: Int) {
+		if (delta.absoluteValue == 1 && pageCurl?.turn(delta) == true) return
 		with(requireViewBinding().pager) {
 			setCurrentItem(currentItem + delta, isAnimationEnabled())
 		}
@@ -169,6 +177,7 @@ abstract class BasePagerReaderFragment :
 		position: Int,
 		smooth: Boolean,
 	) {
+		pageCurl?.reset()
 		with(requireViewBinding().pager) {
 			setCurrentItem(
 				position,

@@ -14,6 +14,7 @@ import kotlinx.coroutines.yield
 import org.draken.usagi.R
 import org.draken.usagi.core.os.NetworkState
 import org.draken.usagi.core.prefs.AppSettings
+import org.draken.usagi.core.prefs.ReaderAnimation
 import org.draken.usagi.core.ui.list.lifecycle.RecyclerViewLifecycleDispatcher
 import org.draken.usagi.core.util.ext.firstVisibleItemPosition
 import org.draken.usagi.core.util.ext.observe
@@ -25,6 +26,7 @@ import org.draken.usagi.reader.ui.pager.BaseReaderFragment
 import org.draken.usagi.reader.ui.pager.ReaderPage
 import javax.inject.Inject
 import kotlin.math.absoluteValue
+import kotlin.math.sign
 
 @AndroidEntryPoint
 open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding>() {
@@ -60,6 +62,14 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 			DoublePageSnapHelper(settings).attachToRecyclerView(this)
 		}
 		viewModel.pageAnimation.observe(viewLifecycleOwner) {
+			val isCurl = it == ReaderAnimation.BEST_APPEARANCE
+			if (isCurl && pageCurl == null) {
+				pageCurl = DoublePageScrollListener(binding.recyclerView)
+			} else if (!isCurl) {
+				pageCurl?.detach()
+				pageCurl = null
+			}
+			(binding.recyclerView.layoutManager as? DoublePageLayoutManager)?.prefetchFullSpread = isCurl
 			binding.recyclerView.scrollBy(0, 0)
 		}
 	}
@@ -151,6 +161,7 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 			switchPageTo(getCurrentItem() + delta, false)
 			return
 		}
+		if (pageCurl?.turn(delta.sign) == true) return
 		val rv = viewBinding?.recyclerView ?: return
 		val distance = rv.width / 2 * delta
 		rv.smoothScrollBy(distance, 0, AccelerateDecelerateInterpolator())
@@ -160,9 +171,9 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 		position: Int,
 		smooth: Boolean,
 	) {
+		pageCurl?.reset()
 		val lm = viewBinding?.recyclerView?.layoutManager as? LinearLayoutManager ?: return
-		val targetPosition = position.toPagePosition()
-		lm.scrollToPositionWithOffset(targetPosition, 0)
+		lm.scrollToPositionWithOffset(position.toPagePosition(), 0)
 	}
 
 	override fun getCurrentState(): ReaderState? =
