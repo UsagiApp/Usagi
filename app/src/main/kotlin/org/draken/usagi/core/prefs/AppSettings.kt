@@ -480,6 +480,9 @@ class AppSettings
 		val preferredDownloadFormat: DownloadFormat
 			get() = prefs.getEnumValue(KEY_DOWNLOADS_FORMAT, DownloadFormat.AUTOMATIC)
 
+		val isDownloadSlowdownForAllSources: Boolean
+			get() = prefs.getBoolean(KEY_DOWNLOADS_SLOWDOWN_ALL, false)
+
 		var isSuggestionsEnabled: Boolean
 			get() = prefs.getBoolean(KEY_SUGGESTIONS, false)
 			set(value) = prefs.edit { putBoolean(KEY_SUGGESTIONS, value) }
@@ -968,6 +971,7 @@ class AppSettings
 			const val KEY_KITSU = "kitsu"
 			const val KEY_DOWNLOADS_METERED_NETWORK = "downloads_metered_network"
 			const val KEY_DOWNLOADS_FORMAT = "downloads_format"
+			const val KEY_DOWNLOADS_SLOWDOWN_ALL = "downloads_slowdown_all"
 			const val KEY_ALL_FAVOURITES_VISIBLE = "all_favourites_visible"
 			const val KEY_DOH = "doh"
 			const val KEY_EXIT_CONFIRM = "exit_confirm"
