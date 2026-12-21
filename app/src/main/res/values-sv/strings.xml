@@ -963,4 +963,8 @@
     <string name="palette_style_rainbow">Regnbåge</string>
     <string name="palette_style_fruit_salad">Fruktsallad</string>
     <string name="palette_style_monochrome">Monokrom</string>
+    <string name="transfer_cookies_on_redirect">Överför kakor automatiskt till den nya domänen (beta)</string>
+    <string name="transfer_cookies_on_redirect_summary">Kopiera och överför automatiskt kakor från den gamla domänen till den nya domänen om en omdirigering av den ursprungliga seriedomänen till en annan domän upptäcktes</string>
+    <string name="proxy_bypass_enabled">Kringgå internetcensur</string>
+    <string name="proxy_bypass_enabled_summary">Dirigera apptrafik genom den inbyggda förbikopplingstunneln för blockerade nätverk (beta)</string>
 </resources>
