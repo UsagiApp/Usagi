@@ -967,4 +967,5 @@
     <string name="transfer_cookies_on_redirect_summary">Kopiera och överför automatiskt kakor från den gamla domänen till den nya domänen om en omdirigering av den ursprungliga seriedomänen till en annan domän upptäcktes</string>
     <string name="proxy_bypass_enabled">Kringgå internetcensur</string>
     <string name="proxy_bypass_enabled_summary">Dirigera apptrafik genom den inbyggda förbikopplingstunneln för blockerade nätverk (beta)</string>
+    <string name="reader_is_colored_icon">Tema-färgade verktygsfält ikoner</string>
 </resources>
