@@ -36,6 +36,15 @@ abstract class TrackLogsDao : MangaQueryBuilder.ConditionCallback {
 	@Query("UPDATE track_logs SET unread = 0 WHERE id = :id")
 	abstract suspend fun markAsRead(id: Long)
 
+	@Query("UPDATE track_logs SET unread = 0 WHERE id IN (:ids)")
+	abstract suspend fun markAsRead(ids: Collection<Long>)
+
+	@Query("SELECT * FROM track_logs WHERE manga_id IN (:mangaIds)")
+	abstract suspend fun findAll(mangaIds: Collection<Long>): List<TrackLogEntity>
+
+	@Query("DELETE FROM track_logs WHERE manga_id IN (:mangaIds)")
+	abstract suspend fun deleteByMangaIds(mangaIds: Collection<Long>)
+
 	@Insert(onConflict = OnConflictStrategy.REPLACE)
 	abstract suspend fun insert(entity: TrackLogEntity): Long
 

@@ -547,6 +547,11 @@
     <string name="rating_safe">An toàn</string>
     <string name="default_tab">Tab mặc định</string>
     <string name="mark_as_completed">Đánh dấu đã hoàn thành</string>
+    <string name="mark_as_read">Đánh dấu đã đọc</string>
+    <string name="manga_marked_as_read">Đã đánh dấu đã đọc</string>
+    <string name="unfollow">Bỏ theo dõi</string>
+    <string name="unfollow_confirm_message">Bỏ theo dõi các bộ manga đã chọn? Chúng sẽ bị xóa khỏi danh sách yêu thích và không còn nhận thông báo chương mới.</string>
+    <string name="manga_unfollowed">Đã bỏ theo dõi manga</string>
     <string name="mark_as_completed_prompt">Đánh dấu manga đã chọn là manga đã đọc xong? \n \nCảnh báo: Tiến trình đọc hiện tại của bạn sẽ bị xoá và sẽ được đánh dấu là đã hoàn thành.</string>
     <string name="next_chapter">Chương tiếp theo</string>
     <string name="prev_page">Trang trước</string>
