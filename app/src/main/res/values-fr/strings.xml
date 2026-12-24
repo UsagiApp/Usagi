@@ -956,4 +956,20 @@
     <string name="excluded_tags">Exclure les balises de tous les mangas</string>
     <string name="excluded_tags_summary">Les mangas comportant l\'un de ces mots-clés n\'apparaîtront pas dans les listes de sources, les résultats de recherche ni parmi les mangas associés</string>
     <string name="excluded_tags_empty">Aucune balise n\'est exclue</string>
+    <string name="theme_name_custom">Personnalisé</string>
+    <string name="theme_color">Couleur du thème</string>
+    <string name="hex_code">Code hexadécimal</string>
+    <string name="expressive_style">Style expressif</string>
+    <string name="expressive_components_summary">Module 3 : Éléments d\'interface, boutons, barres d\'outils, formes et titres</string>
+    <string name="palette_style">Style « Palette »</string>
+    <string name="palette_style_tonal_spot">Tâche tonale</string>
+    <string name="palette_style_neutral">Neutre</string>
+    <string name="palette_style_vibrant">Éclatant</string>
+    <string name="palette_style_expressive">Expressif</string>
+    <string name="palette_style_fidelity">Fidélité</string>
+    <string name="palette_style_content">Contenu</string>
+    <string name="palette_style_rainbow">Arc-en-ciel</string>
+    <string name="palette_style_fruit_salad">Salade de fruits</string>
+    <string name="palette_style_monochrome">Monochrome</string>
+    <string name="reader_is_colored_icon">Icônes de la barre d\'outils aux couleurs du thème</string>
 </resources>
