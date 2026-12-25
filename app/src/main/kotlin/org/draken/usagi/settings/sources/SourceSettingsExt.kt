@@ -153,6 +153,11 @@ private fun PreferenceFragmentCompat.addPreferencesFromParserRepository(reposito
 						summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
 					}
 				}
+
+				// Asked for when the source needs it, not a setting
+				is ConfigKey.UserInput -> {
+					continue
+				}
 			}
 		preference.isIconSpaceReserved = false
 		preference.key = key.key

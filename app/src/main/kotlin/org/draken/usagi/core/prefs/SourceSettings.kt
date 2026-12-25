@@ -71,6 +71,10 @@ class SourceSettings(
 			is ConfigKey.PreferredImageServer -> {
 				prefs.getString(key.key, key.defaultValue)?.nullIfEmpty()
 			}
+
+			is ConfigKey.UserInput -> {
+				prefs.getString(key.key, key.defaultValue)?.nullIfEmpty()
+			}
 		} as T
 
 	operator fun <T> set(
@@ -83,6 +87,7 @@ class SourceSettings(
 			is ConfigKey.UserAgent -> putString(key.key, (value as String?)?.sanitizeHeaderValue())
 			is ConfigKey.SplitByTranslations -> putBoolean(key.key, value as Boolean)
 			is ConfigKey.PreferredImageServer -> putString(key.key, value as String?)
+			is ConfigKey.UserInput -> putString(key.key, value as String?)
 		}
 	}
 
