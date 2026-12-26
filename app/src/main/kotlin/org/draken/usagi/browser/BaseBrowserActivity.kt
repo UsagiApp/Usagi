@@ -3,10 +3,12 @@ package org.draken.usagi.browser
 import android.os.Bundle
 import android.view.View
 import android.webkit.CookieManager
+import android.widget.Toast
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import dagger.hilt.android.AndroidEntryPoint
+import org.draken.usagi.R
 import org.draken.usagi.core.model.MangaSource
 import org.draken.usagi.core.nav.AppRouter
 import org.draken.usagi.core.network.CommonHeaders
@@ -111,6 +113,12 @@ abstract class BaseBrowserActivity :
 	) {
 		this.title = title
 		supportActionBar?.subtitle = subtitle
+	}
+
+	override fun onRenderProcessGone() {
+		// This WebView cannot be used anymore
+		Toast.makeText(this, R.string.error_occurred, Toast.LENGTH_SHORT).show()
+		finish()
 	}
 
 	override fun onHistoryChanged() {

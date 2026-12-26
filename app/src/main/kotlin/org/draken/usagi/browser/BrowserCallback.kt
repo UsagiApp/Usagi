@@ -7,4 +7,6 @@ interface BrowserCallback : OnHistoryChangedListener {
 		title: CharSequence,
 		subtitle: CharSequence?,
 	)
+
+	fun onRenderProcessGone()
 }
