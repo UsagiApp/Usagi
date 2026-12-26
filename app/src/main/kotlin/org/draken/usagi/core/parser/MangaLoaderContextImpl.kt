@@ -28,6 +28,8 @@ import tsuki.config.MangaSourceConfig
 import tsuki.model.MangaSource
 import tsuki.network.UserAgents
 import tsuki.util.map
+import tsuki.webview.WebViewSession
+import tsuki.webview.WebViewSessionConfig
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -57,6 +59,11 @@ class MangaLoaderContextImpl
 			withTimeout(jsTimeout) {
 				webViewExecutor.evaluateJs(baseUrl, script)
 			}
+
+		override suspend fun <T> withWebView(
+			config: WebViewSessionConfig,
+			block: suspend WebViewSession.() -> T,
+		): T = webViewExecutor.withSession(config, block)
 
 		override fun getDefaultUserAgent(): String = webViewExecutor.defaultUserAgent ?: UserAgents.FIREFOX_MOBILE
 

@@ -50,7 +50,7 @@ testRules = "1.7.0"
 testRunner = "1.7.0"
 #noinspection NewerVersionAvailable,GradleDependency
 transition = "1.6.0"
-tsuki = "1.0.5"
+tsuki = { strictly = "9351e3d40a" }
 tsukimix = "1.2"
 usagi-rpc = "1.0.2"
 usagi-serialization = "01254ce6f1"
