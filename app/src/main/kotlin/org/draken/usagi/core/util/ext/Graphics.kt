@@ -22,3 +22,5 @@ inline fun <R> Bitmap.use(block: (Bitmap) -> R) =
 	}
 
 fun ColorStateList.hasFocusStateSpecified(): Boolean = getColorForState(intArrayOf(android.R.attr.state_focused), defaultColor) != defaultColor
+
+fun Int.toHex() = "#%06X".format(this and 0xFFFFFF)

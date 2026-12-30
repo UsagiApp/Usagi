@@ -19,8 +19,8 @@ android {
 		applicationId 'org.draken.usagi'
 		minSdk = 21
 		targetSdk = 37
-		versionCode = 19
-		versionName = '1.0.0-rc2'
+		versionCode = 28
+		versionName = '2.0-beta3'
 		generatedDensities = []
 		testInstrumentationRunner 'org.draken.usagi.HiltTestRunner'
 		ksp {
@@ -50,9 +50,6 @@ android {
 		buildConfig true
 	}
 	packagingOptions {
-		jniLibs {
-			useLegacyPackaging = false
-		}
 		resources {
 			excludes += [
 				'META-INF/README.md',
@@ -77,6 +74,9 @@ android {
 				'**/*.proto',
 				'META-INF/services/javax.annotation.processing.Processor'
 			]
+		}
+		jniLibs {
+			useLegacyPackaging true
 		}
 	}
 	sourceSets {
@@ -201,7 +201,7 @@ dependencies {
 		exclude group: 'org.json', module: 'json'
 	}
 
-	implementation libs.conscrypt.android
+	implementation libs.wolfssl
 
 	debugImplementation libs.leakcanary.android
 	debugImplementation libs.workinspector

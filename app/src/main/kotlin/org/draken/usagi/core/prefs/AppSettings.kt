@@ -7,9 +7,11 @@ import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.annotation.ColorInt
 import androidx.annotation.FloatRange
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.collection.ArraySet
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.os.LocaleListCompat
 import androidx.documentfile.provider.DocumentFile
@@ -56,6 +58,7 @@ class AppSettings
 		private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
 		private val connectivityManager = context.connectivityManager
 		private val mangaListBadgesDefault = ArraySet(context.resources.getStringArray(R.array.values_list_badges))
+		private val themeColor = ContextCompat.getColor(context, R.color.usagi_primary)
 
 		// For first launch
 		var isFirstLaunch: Boolean
@@ -76,6 +79,17 @@ class AppSettings
 
 		val isAmoledTheme: Boolean
 			get() = prefs.getBoolean(KEY_THEME_AMOLED, false)
+
+		val isExpressive: Boolean
+			get() = prefs.getBoolean(KEY_EXPRESSIVE_COMPONENTS, false)
+
+		val paletteStyle: PaletteStyle
+			get() = prefs.getEnumValue(KEY_PALETTE_STYLE, PaletteStyle.SYSTEM)
+
+		@get:ColorInt
+		var customThemeColor: Int
+			get() = prefs.getInt(KEY_CUSTOM_THEME_COLOR, themeColor)
+			set(value) = prefs.edit { putInt(KEY_CUSTOM_THEME_COLOR, value) }
 
 		var mainNavItems: List<NavItem>
 			get() {
@@ -118,6 +132,9 @@ class AppSettings
 		val isDescriptionExpanded: Boolean
 			get() = !prefs.getBoolean(KEY_COLLAPSE_DESCRIPTION, true)
 
+		val isDescriptionRedirectEnabled: Boolean
+			get() = prefs.getBoolean(KEY_REDIRECT_DESCRIPTION, true)
+
 		val isBackdropEnabled: Boolean
 			get() = prefs.getBoolean(KEY_DETAILS_BACKDROP, true)
 
@@ -144,6 +161,16 @@ class AppSettings
 			get() = prefs.getBoolean(KEY_DISABLE_NSFW, false)
 			set(value) = prefs.edit { putBoolean(KEY_DISABLE_NSFW, value) }
 
+		/** Comma-separated tag titles; manga carrying any of them is hidden from the lists. */
+		val excludedTags: Set<String>
+			get() {
+				val string = prefs.getString(KEY_EXCLUDED_TAGS, null)?.trimEnd(' ', ',')
+				if (string.isNullOrEmpty()) {
+					return emptySet()
+				}
+				return string.split(',').mapNotNullToSet { it.trim().takeIf { title -> title.isNotEmpty() } }
+			}
+
 		var appLocales: LocaleListCompat
 			get() {
 				val raw = prefs.getString(KEY_APP_LOCALE, null)
@@ -165,7 +192,7 @@ class AppSettings
 
 		@get:FloatRange(0.0, 1.0)
 		var readerDoublePagesSensitivity: Float
-			get() = prefs.getFloat(KEY_READER_DOUBLE_PAGES_SENSITIVITY, 0.5f)
+			get() = getFloatCompat(KEY_READER_DOUBLE_PAGES_SENSITIVITY, 0.5f)
 			set(
 				@FloatRange(0.0, 1.0) value,
 			) = prefs.edit { putFloat(KEY_READER_DOUBLE_PAGES_SENSITIVITY, value) }
@@ -201,10 +228,6 @@ class AppSettings
 
 		val isOfflineCheckDisabled: Boolean
 			get() = prefs.getBoolean(KEY_OFFLINE_DISABLED, false)
-
-		var isAllFavouritesVisible: Boolean
-			get() = prefs.getBoolean(KEY_ALL_FAVOURITES_VISIBLE, true)
-			set(value) = prefs.edit { putBoolean(KEY_ALL_FAVOURITES_VISIBLE, value) }
 
 		val isTrackerEnabled: Boolean
 			get() = prefs.getBoolean(KEY_TRACKER_ENABLED, true)
@@ -256,6 +279,10 @@ class AppSettings
 			get() = prefs.getBoolean(KEY_HISTORY_GROUPING, true)
 			set(value) = prefs.edit { putBoolean(KEY_HISTORY_GROUPING, value) }
 
+		var isFavoritesGroupingEnabled: Boolean
+			get() = prefs.getBoolean(KEY_FAVORITES_GROUPING, true)
+			set(value) = prefs.edit { putBoolean(KEY_FAVORITES_GROUPING, value) }
+
 		var isUpdatedGroupingEnabled: Boolean
 			get() = prefs.getBoolean(KEY_UPDATED_GROUPING, true)
 			set(value) = prefs.edit { putBoolean(KEY_UPDATED_GROUPING, value) }
@@ -289,6 +316,10 @@ class AppSettings
 		var isChaptersGridView: Boolean
 			get() = prefs.getBoolean(KEY_GRID_VIEW_CHAPTERS, false)
 			set(value) = prefs.edit { putBoolean(KEY_GRID_VIEW_CHAPTERS, value) }
+
+		var sortChaptersByOrder: Boolean
+			get() = prefs.getBoolean(KEY_READER_SORT_CHAPTER_ORDER, false)
+			set(value) = prefs.edit { putBoolean(KEY_READER_SORT_CHAPTER_ORDER, value) }
 
 		val zoomMode: ZoomMode
 			get() = prefs.getEnumValue(KEY_ZOOM_MODE, ZoomMode.FIT_CENTER)
@@ -338,8 +369,9 @@ class AppSettings
 			get() = prefs.getBoolean(KEY_CHECK_APP_UPDATE, true)
 			set(value) = prefs.edit { putBoolean(KEY_CHECK_APP_UPDATE, value) }
 
-		val isUpdateReminderEnabled: Boolean
+		var isUpdateReminderEnabled: Boolean
 			get() = prefs.getBoolean(KEY_UPDATES_REMIND, true)
+			set(value) = prefs.edit { putBoolean(KEY_UPDATES_REMIND, value) }
 
 		val isPagesTabEnabled: Boolean
 			get() = prefs.getBoolean(KEY_PAGES_TAB, true)
@@ -484,6 +516,9 @@ class AppSettings
 		val isReaderBarTransparent: Boolean
 			get() = prefs.getBoolean(KEY_READER_BAR_TRANSPARENT, true)
 
+		val isColoredIcon: Boolean
+			get() = prefs.getBoolean(KEY_READER_IS_COLORED_ICON, true)
+
 		val topBarOpacity: Int
 			get() = prefs.getInt(KEY_READER_TOP_BAR_OPACITY, 50).coerceIn(50, 100)
 
@@ -503,8 +538,8 @@ class AppSettings
 			get() =
 				runCatching {
 					ReaderColorFilter(
-						brightness = prefs.getFloat(KEY_CF_BRIGHTNESS, ReaderColorFilter.EMPTY.brightness),
-						contrast = prefs.getFloat(KEY_CF_CONTRAST, ReaderColorFilter.EMPTY.contrast),
+						brightness = getFloatCompat(KEY_CF_BRIGHTNESS, ReaderColorFilter.EMPTY.brightness),
+						contrast = getFloatCompat(KEY_CF_CONTRAST, ReaderColorFilter.EMPTY.contrast),
 						isInverted = prefs.getBoolean(KEY_CF_INVERTED, ReaderColorFilter.EMPTY.isInverted),
 						isGrayscale = prefs.getBoolean(KEY_CF_GRAYSCALE, ReaderColorFilter.EMPTY.isGrayscale),
 						isBookBackground = prefs.getBoolean(KEY_CF_BOOK, ReaderColorFilter.EMPTY.isBookBackground),
@@ -594,7 +629,7 @@ class AppSettings
 
 		@get:FloatRange(from = 0.0, to = 1.0)
 		var readerAutoscrollSpeed: Float
-			get() = prefs.getFloat(KEY_READER_AUTOSCROLL_SPEED, 0f)
+			get() = getFloatCompat(KEY_READER_AUTOSCROLL_SPEED, 0f)
 			set(
 				@FloatRange(from = 0.0, to = 1.0) value,
 			) =
@@ -608,6 +643,26 @@ class AppSettings
 		var isReaderAutoscrollFabVisible: Boolean
 			get() = prefs.getBoolean(KEY_READER_AUTOSCROLL_FAB, true)
 			set(value) = prefs.edit { putBoolean(KEY_READER_AUTOSCROLL_FAB, value) }
+
+		var isReaderAutoscrollHoldMode: Boolean
+			get() = prefs.getBoolean(KEY_READER_AUTOSCROLL_HOLD, false)
+			set(value) = prefs.edit { putBoolean(KEY_READER_AUTOSCROLL_HOLD, value) }
+
+		var readerAutoscrollTopDirection: HoldScrollDirection
+			get() = prefs.getEnumValue(KEY_READER_AUTOSCROLL_DIR_TOP, HoldScrollDirection.UP)
+			set(value) = prefs.edit { putEnumValue(KEY_READER_AUTOSCROLL_DIR_TOP, value) }
+
+		var readerAutoscrollMiddleLeftDirection: HoldScrollDirection
+			get() = prefs.getEnumValue(KEY_READER_AUTOSCROLL_DIR_MID_LEFT, HoldScrollDirection.UP)
+			set(value) = prefs.edit { putEnumValue(KEY_READER_AUTOSCROLL_DIR_MID_LEFT, value) }
+
+		var readerAutoscrollMiddleRightDirection: HoldScrollDirection
+			get() = prefs.getEnumValue(KEY_READER_AUTOSCROLL_DIR_MID_RIGHT, HoldScrollDirection.DOWN)
+			set(value) = prefs.edit { putEnumValue(KEY_READER_AUTOSCROLL_DIR_MID_RIGHT, value) }
+
+		var readerAutoscrollBottomDirection: HoldScrollDirection
+			get() = prefs.getEnumValue(KEY_READER_AUTOSCROLL_DIR_BOTTOM, HoldScrollDirection.DOWN)
+			set(value) = prefs.edit { putEnumValue(KEY_READER_AUTOSCROLL_DIR_BOTTOM, value) }
 
 		val isPagesPreloadEnabled: Boolean
 			get() {
@@ -743,10 +798,43 @@ class AppSettings
 
 		fun getAllValues(): Map<String, *> = prefs.all
 
-		fun upsertAll(m: Map<String, *>) =
+		fun upsertAll(m: Map<String, *>) {
+			val currentValues = prefs.all
 			prefs.edit {
 				clear()
-				putAll(m)
+				putAll(
+					m.mapValues { (key, value) ->
+						// Whole-valued floats are stored without a decimal point in the backup JSON
+						// and are parsed back as integers, so restore them as floats.
+						when {
+							value is Number && key in FLOAT_KEYS -> value.toFloat()
+							value is Int && currentValues[key] is Float -> value.toFloat()
+							else -> value
+						}
+					},
+				)
+			}
+		}
+
+		/**
+		 * Reads a float preference, healing values that were saved with a different type
+		 * (for example integers restored from an old settings backup).
+		 */
+		private fun getFloatCompat(
+			key: String,
+			defaultValue: Float,
+		): Float =
+			try {
+				prefs.getFloat(key, defaultValue)
+			} catch (_: ClassCastException) {
+				val value =
+					when (val raw = prefs.all[key]) {
+						is Number -> raw.toFloat()
+						is String -> raw.toFloatOrNull()
+						else -> null
+					} ?: defaultValue
+				prefs.edit { putFloat(key, value) }
+				value
 			}
 
 		private fun isBackgroundNetworkRestricted(): Boolean =
@@ -767,8 +855,17 @@ class AppSettings
 			}
 		}
 
+		private fun migrateColorScheme() {
+			if (prefs.getString(KEY_COLOR_THEME, null) != "EXPRESSIVE") return
+			prefs.edit {
+				putString(KEY_COLOR_THEME, ColorScheme.default.name)
+				putBoolean(KEY_EXPRESSIVE_COMPONENTS, true)
+			}
+		}
+
 		init {
 			migrateBackdropBlur()
+			migrateColorScheme()
 		}
 
 		companion object {
@@ -784,6 +881,9 @@ class AppSettings
 			const val KEY_THEME = "theme"
 			const val KEY_COLOR_THEME = "color_theme"
 			const val KEY_THEME_AMOLED = "amoled_theme"
+			const val KEY_EXPRESSIVE_COMPONENTS = "expressive_components"
+			const val KEY_PALETTE_STYLE = "palette_style"
+			const val KEY_CUSTOM_THEME_COLOR = "custom_theme_color"
 			const val KEY_OFFLINE_DISABLED = "no_offline"
 			const val KEY_PAGES_CACHE_CLEAR = "pages_cache_clear"
 			const val KEY_HTTP_CACHE_CLEAR = "http_cache_clear"
@@ -845,6 +945,7 @@ class AppSettings
 			const val KEY_DETAILS_UI = "details_ui"
 			const val KEY_REVERSE_CHAPTERS = "reverse_chapters"
 			const val KEY_GRID_VIEW_CHAPTERS = "grid_view_chapters"
+			const val KEY_READER_SORT_CHAPTER_ORDER = "sort_chapters_by_order"
 			const val KEY_INCOGNITO_NSFW = "incognito_nsfw"
 			const val KEY_PAGES_NUMBERS = "pages_numbers"
 			const val KEY_SCREENSHOTS_POLICY = "screenshots_policy"
@@ -856,13 +957,13 @@ class AppSettings
 			const val KEY_SUGGESTIONS_DISABLED_SOURCES = "suggestions_disabled_sources"
 			const val KEY_SUGGESTIONS_NOTIFICATIONS = "suggestions_notifications"
 			const val KEY_FIX_EXCLUDE_SOURCES = "fix_exclude_sources"
+			const val KEY_EXCLUDED_TAGS = "excluded_tags"
 			const val KEY_SHIKIMORI = "shikimori"
 			const val KEY_ANILIST = "anilist"
 			const val KEY_MAL = "mal"
 			const val KEY_KITSU = "kitsu"
 			const val KEY_DOWNLOADS_METERED_NETWORK = "downloads_metered_network"
 			const val KEY_DOWNLOADS_FORMAT = "downloads_format"
-			const val KEY_ALL_FAVOURITES_VISIBLE = "all_favourites_visible"
 			const val KEY_DOH = "doh"
 			const val KEY_EXIT_CONFIRM = "exit_confirm"
 			const val KEY_INCOGNITO_MODE = "incognito"
@@ -874,6 +975,7 @@ class AppSettings
 			const val KEY_READER_TOP_BAR_OPACITY = "reader_top_bar_opacity"
 			const val KEY_READER_BOTTOM_BAR_OPACITY = "reader_bottom_bar_opacity"
 			const val KEY_READER_IS_FLOAT_BAR = "is_float_bar"
+			const val KEY_READER_IS_COLORED_ICON = "is_colored_ic"
 			const val KEY_READER_CHAPTER_TOAST = "reader_chapter_toast"
 			const val KEY_READER_BACKGROUND = "reader_background"
 			const val KEY_READER_SCREEN_ON = "reader_screen_on"
@@ -897,6 +999,11 @@ class AppSettings
 			const val KEY_SSL_BYPASS = "ssl_bypass"
 			const val KEY_READER_AUTOSCROLL_SPEED = "as_speed"
 			const val KEY_READER_AUTOSCROLL_FAB = "as_fab"
+			const val KEY_READER_AUTOSCROLL_HOLD = "as_hold"
+			const val KEY_READER_AUTOSCROLL_DIR_TOP = "as_dir_top"
+			const val KEY_READER_AUTOSCROLL_DIR_MID_LEFT = "as_dir_mid_left"
+			const val KEY_READER_AUTOSCROLL_DIR_MID_RIGHT = "as_dir_mid_right"
+			const val KEY_READER_AUTOSCROLL_DIR_BOTTOM = "as_dir_bottom"
 			const val KEY_MIRROR_SWITCHING = "mirror_switching"
 			const val KEY_TRANSFER_COOKIES_ON_REDIRECT = "transfer_cookies_on_redirect"
 			const val KEY_PROXY = "proxy"
@@ -924,6 +1031,17 @@ class AppSettings
 			const val KEY_CF_INVERTED = "cf_inverted"
 			const val KEY_CF_GRAYSCALE = "cf_grayscale"
 			const val KEY_CF_BOOK = "cf_book"
+
+			// Preferences saved with putFloat. Keep this list in sync when adding new float prefs,
+			// because JSON backups store whole-valued floats as integers.
+			private val FLOAT_KEYS =
+				setOf(
+					KEY_READER_DOUBLE_PAGES_SENSITIVITY,
+					KEY_READER_AUTOSCROLL_SPEED,
+					KEY_CF_BRIGHTNESS,
+					KEY_CF_CONTRAST,
+				)
+
 			const val KEY_PAGES_TAB = "pages_tab"
 			const val KEY_DETAILS_TAB = "details_tab"
 			const val KEY_DETAILS_LAST_TAB = "details_last_tab"
@@ -940,10 +1058,12 @@ class AppSettings
 			const val KEY_LAST_AUTO_PLUGINS = "last_auto_plugins"
 			const val KEY_QUICK_FILTER = "quick_filter"
 			const val KEY_COLLAPSE_DESCRIPTION = "description_collapse"
+			const val KEY_REDIRECT_DESCRIPTION = "description_redirect"
 			const val KEY_DETAILS_BACKDROP = "details_backdrop"
 			const val KEY_DETAILS_BACKDROP_BLUR_AMOUNT = "details_backdrop_blur_amount"
 			const val KEY_BACKUP_TG_ENABLED = "backup_periodic_tg_enabled"
 			const val KEY_BACKUP_TG_CHAT = "backup_periodic_tg_chat_id"
+			const val KEY_FAVORITES_GROUPING = "favorites_grouping"
 			const val KEY_MANGA_LIST_BADGES = "manga_list_badges"
 			const val KEY_TAGS_WARNINGS = "tags_warnings"
 			const val KEY_DISCORD_RPC = "discord_rpc"

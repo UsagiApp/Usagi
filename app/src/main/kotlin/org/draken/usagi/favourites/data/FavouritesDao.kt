@@ -72,7 +72,12 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	): Flow<List<FavouriteManga>> = observeAll(0L, order, filterOptions, limit)
 
 	@Transaction
-	@Query("SELECT * FROM favourites WHERE category_id != 0 AND deleted_at = 0 ORDER BY created_at DESC LIMIT :limit OFFSET :offset")
+	// "All favorites" rows are only needed for manga without any category, the rest are restored by a trigger
+	@Query(
+		"SELECT * FROM favourites WHERE deleted_at = 0 AND (category_id != 0 OR NOT EXISTS(" +
+			"SELECT 1 FROM favourites AS f WHERE f.manga_id = favourites.manga_id AND f.category_id != 0 AND f.deleted_at = 0)) " +
+			"ORDER BY created_at DESC, manga_id, category_id LIMIT :limit OFFSET :offset",
+	)
 	abstract suspend fun findAllRaw(
 		offset: Int,
 		limit: Int,
@@ -134,46 +139,6 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 				.limit(limit)
 				.build(),
 		)
-
-	fun observeStageCounts(
-		scope: FavouriteScope,
-		rules: SmartFolderRules?,
-	): Flow<FavouriteStageCounts> {
-		val scopeCondition = getScopeCondition(scope, rules)
-		val countFields =
-			LifecycleFields(
-				hasHistory = "history_percent IS NOT NULL",
-				percent = "history_percent",
-				newChapters = "new_chapters",
-				state = "state",
-			)
-		val notStartedCondition = getStageCondition(FavouriteStage.NOT_STARTED, countFields)
-		val readingCondition = getStageCondition(FavouriteStage.READING, countFields)
-		val waitingCondition = getStageCondition(FavouriteStage.WAITING, countFields)
-		val completedCondition = getStageCondition(FavouriteStage.COMPLETED, countFields)
-		val needsReviewCondition = getStageCondition(FavouriteStage.NEEDS_REVIEW, countFields)
-		val query =
-			SimpleSQLiteQuery(
-				"""SELECT
-					COUNT(*) AS all_count,
-					COALESCE(SUM(CASE WHEN $notStartedCondition THEN 1 ELSE 0 END), 0) AS not_started_count,
-					COALESCE(SUM(CASE WHEN $readingCondition THEN 1 ELSE 0 END), 0) AS reading_count,
-					COALESCE(SUM(CASE WHEN $waitingCondition THEN 1 ELSE 0 END), 0) AS waiting_count,
-					COALESCE(SUM(CASE WHEN $completedCondition THEN 1 ELSE 0 END), 0) AS completed_count,
-					COALESCE(SUM(CASE WHEN $needsReviewCondition THEN 1 ELSE 0 END), 0) AS needs_review_count
-				FROM (
-					SELECT manga.manga_id,
-						manga.state AS state,
-						(SELECT percent FROM history WHERE history.manga_id = favourites.manga_id AND history.deleted_at = 0 LIMIT 1) AS history_percent,
-						COALESCE((SELECT chapters_new FROM tracks WHERE tracks.manga_id = favourites.manga_id LIMIT 1), 0) AS new_chapters
-					FROM favourites
-					LEFT JOIN manga ON favourites.manga_id = manga.manga_id
-					WHERE favourites.deleted_at = 0 AND $scopeCondition
-					GROUP BY favourites.manga_id
-				)""",
-			)
-		return observeStageCountsImpl(query)
-	}
 
 	suspend fun findCovers(
 		categoryId: Long,
@@ -324,18 +289,6 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	)
 	protected abstract fun observeAllImpl(query: SupportSQLiteQuery): Flow<List<FavouriteManga>>
 
-	@RawQuery(
-		observedEntities = [
-			FavouriteEntity::class,
-			FavouriteCategoryEntity::class,
-			MangaEntity::class,
-			HistoryEntity::class,
-			TrackEntity::class,
-			LocalMangaIndexEntity::class,
-		],
-	)
-	protected abstract fun observeStageCountsImpl(query: SupportSQLiteQuery): Flow<FavouriteStageCounts>
-
 	@RawQuery
 	protected abstract suspend fun findCoversImpl(query: SupportSQLiteQuery): List<Cover>
 
@@ -429,39 +382,19 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 		return conditions.joinToString(separator = " AND ").ifEmpty { "1" }
 	}
 
-	private fun getStageCondition(stage: FavouriteStage): String =
-		getStageCondition(
-			stage = stage,
-			fields =
-				LifecycleFields(
-					hasHistory = "EXISTS(SELECT 1 FROM history WHERE history.manga_id = favourites.manga_id AND history.deleted_at = 0)",
-					percent = "(SELECT percent FROM history WHERE history.manga_id = favourites.manga_id AND history.deleted_at = 0 LIMIT 1)",
-					newChapters = "COALESCE((SELECT chapters_new FROM tracks WHERE tracks.manga_id = favourites.manga_id LIMIT 1), 0)",
-					state = "manga.state",
-				),
-		)
-
-	private fun getStageCondition(
-		stage: FavouriteStage,
-		fields: LifecycleFields,
-	): String =
-		with(fields) {
-			when (stage) {
-				FavouriteStage.ALL -> "1"
-				FavouriteStage.NOT_STARTED -> "NOT ($hasHistory)"
-				FavouriteStage.READING -> "$hasHistory AND ($newChapters > 0 OR $percent < $COMPLETION_THRESHOLD)"
-				FavouriteStage.COMPLETED -> "$hasHistory AND $newChapters <= 0 AND $percent >= $COMPLETION_THRESHOLD AND $state = 'FINISHED'"
-				FavouriteStage.WAITING -> "$hasHistory AND $newChapters <= 0 AND $percent >= $COMPLETION_THRESHOLD AND $state IN ('ONGOING', 'PAUSED', 'UPCOMING')"
-				FavouriteStage.NEEDS_REVIEW -> "$hasHistory AND $newChapters <= 0 AND $percent >= $COMPLETION_THRESHOLD AND ($state IS NULL OR $state NOT IN ('FINISHED', 'ONGOING', 'PAUSED', 'UPCOMING'))"
-			}
+	private fun getStageCondition(stage: FavouriteStage): String {
+		val percent = "(SELECT percent FROM history WHERE history.manga_id = favourites.manga_id AND history.deleted_at = 0)"
+		val newChapters = "IFNULL((SELECT chapters_new FROM tracks WHERE tracks.manga_id = favourites.manga_id), 0)"
+		val isFinished = "$percent >= $COMPLETION_THRESHOLD AND $newChapters <= 0"
+		return when (stage) {
+			FavouriteStage.ALL -> "1"
+			FavouriteStage.NOT_STARTED -> "$percent IS NULL"
+			FavouriteStage.READING -> "($percent < $COMPLETION_THRESHOLD OR ($percent IS NOT NULL AND $newChapters > 0))"
+			FavouriteStage.COMPLETED -> "$isFinished AND manga.state = 'FINISHED'"
+			FavouriteStage.WAITING -> "$isFinished AND manga.state IN ('ONGOING', 'PAUSED', 'UPCOMING')"
+			FavouriteStage.NEEDS_REVIEW -> "$isFinished AND IFNULL(manga.state, '') NOT IN ('FINISHED', 'ONGOING', 'PAUSED', 'UPCOMING')"
 		}
-
-	private data class LifecycleFields(
-		val hasHistory: String,
-		val percent: String,
-		val newChapters: String,
-		val state: String,
-	)
+	}
 
 	override fun getCondition(option: ListFilterOption): String? =
 		when (option) {

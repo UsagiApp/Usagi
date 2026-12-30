@@ -23,6 +23,7 @@ import org.draken.usagi.R
 import org.draken.usagi.core.cache.MemoryContentCache
 import org.draken.usagi.core.exceptions.CloudFlareProtectedException
 import org.draken.usagi.core.parser.CachingMangaRepository
+import org.draken.usagi.core.util.MultiMutex
 import org.draken.usagi.filter.ui.external.FilterHost
 import org.draken.usagi.filter.ui.external.FilterMapper
 import tsuki.model.Manga
@@ -82,7 +83,7 @@ class ExternalMangaRepository(
 			}
 
 	override var defaultSortOrder = SortOrder.POPULARITY
-		set(value) = Unit
+		set(_) = Unit
 
 	override val filterCapabilities =
 		MangaListFilterCapabilities(
@@ -116,7 +117,7 @@ class ExternalMangaRepository(
 					when {
 						!q.isNullOrBlank() || filter?.isEmpty() == false -> {
 							val f = runCatching { external.getFilterList() }.getOrDefault(FilterList())
-							FilterMapper.decode(f, filter)
+							filter.let { FilterMapper.decode(f, it) }
 							external.getSearchManga(page, q ?: "", f)
 						}
 
@@ -142,12 +143,14 @@ class ExternalMangaRepository(
 		withContext(Dispatchers.Default) {
 			val original = manga.toSManga()
 			val update =
-				try {
-					external.getMangaUpdate(original, emptyList(), fetchDetails = true, fetchChapters = true)
-				} catch (e: CancellationException) {
-					throw e
-				} catch (e: Throwable) {
-					throw mapException(e)
+				updateMutex.withLock(pageCacheKey(source, original.url)) {
+					try {
+						external.getMangaUpdate(original, emptyList(), fetchDetails = true, fetchChapters = true)
+					} catch (e: CancellationException) {
+						throw e
+					} catch (e: Throwable) {
+						throw mapException(e)
+					}
 				}
 			val details = update.manga.toManga(source, fallbackUrl = manga.url, fallbackTitle = manga.title)
 			val primary = update.chapters.asReversed().mapIndexed { i, c -> c.toMangaChapter(source, details.title, i) }
@@ -160,10 +163,12 @@ class ExternalMangaRepository(
 						siblings
 							.map { sib ->
 								async {
-									runCatching {
-										sib.catalogueSource
-											.getMangaUpdate(original, emptyList(), fetchDetails = false, fetchChapters = true)
-											.chapters
+									runCatchingCancellable {
+										updateMutex
+											.withLock(pageCacheKey(sib, original.url)) {
+												sib.catalogueSource
+													.getMangaUpdate(original, emptyList(), fetchDetails = false, fetchChapters = true)
+											}.chapters
 											.asReversed()
 											.mapIndexed { i, c -> c.toMangaChapter(sib, details.title, i) }
 									}.getOrDefault(emptyList())
@@ -293,6 +298,7 @@ class ExternalMangaRepository(
 
 	private companion object {
 		val pageCache = LruCache<String, Page>(500)
+		val updateMutex = MultiMutex<String>()
 
 		fun pageCacheKey(
 			source: ExtensionMangaSource,

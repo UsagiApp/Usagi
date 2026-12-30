@@ -1,12 +1,25 @@
 package org.draken.usagi.core.util
 
-class AlphanumComparator : Comparator<String> {
+import java.text.Collator
+
+class AlphanumComparator : Comparator<String?> {
+	private val collator =
+		Collator.getInstance().apply {
+			strength = Collator.PRIMARY
+		}
+
 	override fun compare(
 		s1: String?,
 		s2: String?,
 	): Int {
-		if (s1 == null || s2 == null) {
+		if (s1 == null && s2 == null) {
 			return 0
+		}
+		if (s1 == null) {
+			return -1
+		}
+		if (s2 == null) {
+			return 1
 		}
 		var thisMarker = 0
 		var thatMarker = 0
@@ -32,7 +45,7 @@ class AlphanumComparator : Comparator<String> {
 					}
 				}
 			} else {
-				result = thisChunk.compareTo(thatChunk)
+				result = collator.compare(thisChunk, thatChunk)
 			}
 			if (result != 0) return result
 		}

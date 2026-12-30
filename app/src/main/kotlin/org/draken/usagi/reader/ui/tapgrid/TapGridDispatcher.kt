@@ -25,7 +25,7 @@ class TapGridDispatcher(
 
 	private val layoutChangeListener =
 		View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-			active = false
+			active = false.also { downY = 0f }
 		}
 
 	init {
@@ -35,8 +35,8 @@ class TapGridDispatcher(
 	private val rootLoc = IntArray(2)
 	private val touchSlopSq = ViewConfiguration.get(rootView.context).scaledTouchSlop.let { it * it }
 	private var active = false
-	private var downX = 0f
-	private var downY = 0f
+	var downX = 0f
+	var downY = 0f
 
 	fun dispatchTouchEvent(e: MotionEvent) {
 		val mouse = e.getToolType(0) == TOOL_TYPE_MOUSE && e.source and SOURCE_MOUSE != 0
@@ -45,7 +45,7 @@ class TapGridDispatcher(
 				active = listener.onProcessTouch(e.rawX.toInt(), e.rawY.toInt())
 				if (mouse) {
 					downX = e.rawX
-					downY = e.rawY
+					downY = if (active) e.rawY else 0f
 					return
 				}
 			}
@@ -54,20 +54,25 @@ class TapGridDispatcher(
 				if (mouse && active) {
 					val dx = e.rawX - downX
 					val dy = e.rawY - downY
-					if (dx * dx + dy * dy <= touchSlopSq) tap(e.rawX, e.rawY)
+					if (dx * dx + dy * dy <= touchSlopSq) tap(e.rawX, e.rawY) else downY = 0f
 					return
 				}
 			}
 
 			ACTION_CANCEL -> {
 				active = false
-				if (mouse) return
+				if (mouse) return run { downY = 0f }
 			}
 		}
 		detector.onTouchEvent(e)
 	}
 
-	override fun onSingleTapConfirmed(e: MotionEvent) = if (!active) true else tap(e.rawX, e.rawY)
+	override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+		if (!active) return true
+		downX = e.rawX
+		downY = e.rawY
+		return tap(e.rawX, e.rawY)
+	}
 
 	override fun onDoubleTapEvent(e: MotionEvent): Boolean {
 		active = false // ignore long press after double tap
@@ -75,16 +80,16 @@ class TapGridDispatcher(
 	}
 
 	override fun onLongPress(e: MotionEvent) {
-		if (active) getArea(e.rawX, e.rawY)?.let(listener::onGridLongTouch)
+		if (!active) return
+		downX = e.rawX
+		downY = e.rawY
+		getArea(e.rawX, e.rawY)?.let(listener::onGridLongTouch).also { downY = 0f }
 	}
 
 	private fun tap(
 		rawX: Float,
 		rawY: Float,
-	): Boolean {
-		val area = getArea(rawX, rawY) ?: return false
-		return listener.onGridTouch(area)
-	}
+	): Boolean = (getArea(rawX, rawY)?.let(listener::onGridTouch) ?: false).also { downY = 0f }
 
 	private fun getArea(
 		rawX: Float,

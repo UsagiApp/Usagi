@@ -79,10 +79,9 @@ data class MangaDetails(
 			.ifNullOrEmpty { localManga?.manga?.coverUrl }
 			?.nullIfEmpty()
 
-	fun getLocale(): Locale? {
-		findAppropriateLocale(chapters.keys.singleOrNull())?.let {
-			return it
-		}
+	fun getLocale(branch: String? = null): Locale? {
+		val key = branch ?: chapters.keys.singleOrNull()
+		findAppropriateLocale(key)?.let { return it }
 		return manga.source.getLocale()
 	}
 
@@ -94,6 +93,15 @@ data class MangaDetails(
 					copy(manga = manga.filterChapters(branch))
 				},
 		)
+
+	fun filterChaptersByOrder(chapterIds: LongArray?): MangaDetails {
+		if (chapterIds == null || chapterIds.isEmpty()) return this
+		val sort = allChapters.sortedBy { chapterIds.indexOf(it.id).takeIf { i -> i != -1 } ?: Int.MAX_VALUE }
+		return copy(
+			manga = toManga().copy(chapters = sort),
+			localManga = null,
+		)
+	}
 
 	private fun mergeChapters(): List<MangaChapter> {
 		val chapters = manga.chapters

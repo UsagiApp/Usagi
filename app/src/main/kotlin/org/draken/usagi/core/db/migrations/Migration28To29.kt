@@ -2,6 +2,7 @@ package org.draken.usagi.core.db.migrations
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import org.draken.usagi.favourites.data.createAllFavoritesInfrastructure
 
 class Migration28To29 : Migration(28, 29) {
 	override fun migrate(db: SupportSQLiteDatabase) {
@@ -21,5 +22,6 @@ class Migration28To29 : Migration(28, 29) {
 			"CREATE INDEX IF NOT EXISTS index_smart_folders_deleted_at_sort_key " +
 				"ON smart_folders (deleted_at, sort_key)",
 		)
+		db.createAllFavoritesInfrastructure()
 	}
 }

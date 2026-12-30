@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import org.draken.usagi.R
 import org.draken.usagi.core.model.FavouriteCategory
+import org.draken.usagi.core.prefs.AppSettings
 import org.draken.usagi.core.ui.BaseViewModel
 import org.draken.usagi.core.ui.util.ReversibleAction
 import org.draken.usagi.core.ui.util.ReversibleHandle
@@ -26,6 +27,7 @@ import javax.inject.Inject
 class FavouritesContainerViewModel
 	@Inject
 	constructor(
+		val settings: AppSettings,
 		private val favouritesRepository: FavouritesRepository,
 		private val smartFoldersRepository: SmartFoldersRepository,
 	) : BaseViewModel() {

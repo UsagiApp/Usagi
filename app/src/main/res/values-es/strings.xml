@@ -816,7 +816,6 @@
     <string name="manga_override_hint">Estos cambios afectarán a la forma en que se muestra el manga en la aplicación</string>
     <string name="pick_manga_page">Seleccionar página</string>
     <string name="incognito_for_nsfw">Modo incógnito para manga NSFW</string>
-    <string name="theme_name_expressive">Expresivo (Prueba)</string>
     <string name="additional_action_required">Se requieren medidas adicionales</string>
     <string name="hide_from_main_screen">Ocultar de la pantalla principal</string>
     <string name="changelog">Registro de cambios</string>
@@ -897,7 +896,7 @@
     <string name="theme_name_totoro">Totoro</string>
     <string name="cover_only">Cubierta solamente</string>
     <string name="delete_plugin">Eliminar plugin</string>
-    <string name="import_github_summary">Puedes introducir una URL completa de GitHub o Nombre de usuario/Repositorio. Usagi encontrará e instalará automáticamente el plugin desde la última versión.</string>
+    <string name="import_url_summary">Puedes introducir una URL completa de GitHub o Nombre de usuario/Repositorio. Usagi encontrará e instalará automáticamente el plugin desde la última versión.</string>
     <string name="load_from_storage">Importación desde almacenamiento local</string>
     <string name="load_storage_summary">Puede seleccionar un archivo JAR desde el almacenamiento local, ese archivo será reconocido como un plugin.</string>
     <string name="load_success">Plugin importado y cargado correctamente</string>
@@ -913,7 +912,7 @@
     <string name="details_appearance">Apariencia de la pantalla de detalles</string>
     <string name="details_appearance_summary">Estilo de pantalla, imagen de fondo y efecto de desenfoque</string>
     <string name="confirm_delete_plugin">¿Seguro que quieres eliminar %1$s?</string>
-    <string name="import_from_github">Importar desde GitHub</string>
+    <string name="import_from_url">Importar desde URL/URI</string>
     <string name="load_failed">Ha fallado al cargar el plugin</string>
     <string name="overwrite_plugin_summary">Un archivo plugin llamado %1$s ya está instalado. ¿Reemplazarlo con éste?</string>
     <string name="plugin_name">Nombre de plugin</string>
@@ -934,4 +933,6 @@
     <string name="transfer_cookies_on_redirect">Transferir automáticamente las cookies al nuevo dominio (beta)</string>
     <string name="proxy_webview_unavailable">El proxy para WebView no es compatible</string>
     <string name="floating_navigation_bar">Barra de navegación flotante</string>
+    <string name="transfer_cookies_on_redirect_summary">Copiar y transferir automáticamente las cookies del antiguo dominio al nuevo dominio si se detecta una redirección del dominio del cómic fuente a otro dominio</string>
+    <string name="floating_navigation_bar_summary">Mostrar la navegación de pantalla principal como una barra flotante (como Google Photos)</string>
 </resources>

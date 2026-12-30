@@ -32,6 +32,7 @@ import org.draken.usagi.core.util.ext.parentView
 import org.draken.usagi.core.util.ext.showOrHide
 import org.draken.usagi.databinding.DialogDownloadBinding
 import org.draken.usagi.main.ui.owners.BottomNavOwner
+import org.draken.usagi.main.ui.owners.BottomSheetOwner
 import org.draken.usagi.settings.storage.DirectoryModel
 import tsuki.util.format
 
@@ -121,7 +122,9 @@ class DownloadDialogFragment :
 			}
 
 			R.id.button -> {
-				when (v.parentView?.id ?: return) {
+				val parentId = v.parentView?.id ?: return
+				setCheckedOption(parentId)
+				when (parentId) {
 					R.id.option_whole_branch -> showBranchSelection(v)
 					R.id.option_first_chapters -> showFirstChaptersCountSelection(v)
 					R.id.option_unread_chapters -> showUnreadChaptersCountSelection(v)
@@ -267,7 +270,7 @@ class DownloadDialogFragment :
 	private fun setCheckedOption(id: Int) {
 		for (optionView in optionViews ?: return) {
 			optionView.isChecked = id == optionView.id
-			optionView.isButtonEnabled = optionView.isChecked
+			optionView.isButtonEnabled = true
 		}
 	}
 
@@ -351,9 +354,9 @@ class DownloadDialogFragment :
 					if (isStarted) R.string.download_started else R.string.download_added,
 					Snackbar.LENGTH_LONG,
 				)
-			(host.context.findActivity() as? BottomNavOwner)?.let {
-				snackbar.anchorView = it.bottomNav
-			}
+			val activity = host.context.findActivity()
+			(activity as? BottomSheetOwner)?.bottomSheet?.let { snackbar.anchorView = it }
+				?: (activity as? BottomNavOwner)?.let { snackbar.anchorView = it.bottomNav }
 			val router = AppRouter.from(host)
 			if (router != null) {
 				snackbar.setAction(R.string.details) { router.openDownloads() }

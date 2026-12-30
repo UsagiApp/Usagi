@@ -93,6 +93,7 @@ import org.draken.usagi.search.ui.MangaListActivity
 import org.draken.usagi.search.ui.multi.SearchActivity
 import org.draken.usagi.settings.SettingsActivity
 import org.draken.usagi.settings.about.AppUpdateActivity
+import org.draken.usagi.settings.appearance.ColorSchemeFragment
 import org.draken.usagi.settings.override.OverrideConfigActivity
 import org.draken.usagi.settings.reader.ReaderTapGridConfigActivity
 import org.draken.usagi.settings.sources.auth.SourceAuthActivity
@@ -216,12 +217,14 @@ class AppRouter private constructor(
 		source: MangaSource?,
 		anchor: View? = null,
 		preview: CoilMemoryCacheKey? = null,
+		manga: Manga? = null,
 	) {
 		startActivity(
 			Intent(contextOrNull(), ImageActivity::class.java)
 				.setData(url.toUri())
 				.putExtra(KEY_SOURCE, source?.name)
-				.putExtra(KEY_PREVIEW, preview),
+				.putExtra(KEY_PREVIEW, preview)
+				.putExtra(KEY_MANGA, manga?.let { ParcelableManga(it, withDescription = false) }),
 			anchor?.let { scaleUpActivityOptionsOf(it) },
 		)
 	}
@@ -399,6 +402,10 @@ class AppRouter private constructor(
 	}
 
 	/** Dialogs **/
+
+	fun showColorDialog() {
+		ColorSchemeFragment().showDistinct()
+	}
 
 	fun showDownloadDialog(
 		manga: Manga,

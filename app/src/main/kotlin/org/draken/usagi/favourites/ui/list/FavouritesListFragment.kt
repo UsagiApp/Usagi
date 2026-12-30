@@ -33,7 +33,7 @@ class FavouritesListFragment :
 	PopupMenu.OnMenuItemClickListener {
 	override val viewModel by viewModels<FavouritesListViewModel>()
 
-	override val isSwipeRefreshEnabled = false
+	override val isSwipeRefreshEnabled = true
 
 	val categoryId
 		get() = viewModel.categoryId
@@ -90,7 +90,10 @@ class FavouritesListFragment :
 
 	override fun onScrolledToEnd() = viewModel.requestMoreItems()
 
-	override fun onEmptyActionClick() = viewModel.clearFilter()
+	override fun onEmptyActionClick() {
+		viewModel.clearFilter()
+		viewModel.setStage(FavouriteStage.ALL)
+	}
 
 	override fun onFilterClick(view: View?) {
 		val menu = PopupMenu(view?.context ?: return, view)

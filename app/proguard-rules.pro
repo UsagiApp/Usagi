@@ -11,8 +11,8 @@
 }
 
 -dontwarn okhttp3.internal.platform.**
--dontwarn org.conscrypt.**
--dontwarn org.bouncycastle.**
+-dontwarn org.draken.wolfssl.**
+-keep class org.draken.wolfssl.** { *; }
 -dontwarn org.openjsse.**
 -dontwarn com.google.j2objc.annotations.**
 -dontwarn com.google.re2j.**
@@ -21,6 +21,8 @@
 
 -keep class org.draken.usagi.settings.NotificationSettingsLegacyFragment
 -keep class org.draken.usagi.settings.about.changelog.ChangelogFragment
+-keep class org.draken.usagi.settings.utils.EditTextDefaultSummaryProvider { <init>(...); public *; }
+-keep class org.draken.usagi.settings.utils.AutoCompleteTextViewPreference { <init>(...); public *; }
 
 -keep class org.draken.usagi.core.exceptions.* { *; }
 -keep class org.draken.usagi.core.prefs.ScreenshotsPolicy { *; }

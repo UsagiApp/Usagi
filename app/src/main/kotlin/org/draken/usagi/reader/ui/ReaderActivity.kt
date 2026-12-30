@@ -114,7 +114,7 @@ class ReaderActivity :
 
 	private lateinit var scrollTimer: ScrollTimer
 	private lateinit var pageSaveHelper: PageSaveHelper
-	private lateinit var touchHelper: TapGridDispatcher
+	lateinit var touchHelper: TapGridDispatcher
 	private lateinit var controlDelegate: ReaderControlDelegate
 	private var gestureInsets: Insets = Insets.NONE
 	private lateinit var readerManager: ReaderManager
@@ -141,6 +141,7 @@ class ReaderActivity :
 				AppSettings.KEY_READER_TOP_BAR_OPACITY,
 				AppSettings.KEY_READER_BOTTOM_BAR_OPACITY,
 				AppSettings.KEY_READER_IS_FLOAT_BAR,
+				AppSettings.KEY_READER_IS_COLORED_ICON,
 				-> applyReaderBarsAppearance()
 			}
 		}
@@ -218,8 +219,10 @@ class ReaderActivity :
 		viewModel.onShowToast.observeEvent(this) { msgId ->
 			Snackbar
 				.make(viewBinding.container, msgId, Snackbar.LENGTH_SHORT)
-				.setAnchorView(viewBinding.toolbarDocked)
-				.show()
+				.apply {
+					val anchor = viewBinding.toolbarDocked
+					if (anchor != null && isToolbarDockedShown) anchorView = anchor
+				}.show()
 		}
 		viewModel.readerSettingsProducer.observe(this) {
 			viewBinding.infoBar.applyColorScheme(isBlackOnWhite = it.background.isLight(this))
@@ -338,6 +341,31 @@ class ReaderActivity :
 
 	override fun onGridLongTouch(area: TapGridArea) {
 		if (isReaderResumed()) {
+			val direction =
+				when (area) {
+					TapGridArea.TOP_LEFT, TapGridArea.TOP_CENTER, TapGridArea.TOP_RIGHT -> {
+						settings.readerAutoscrollTopDirection.delta
+					}
+
+					TapGridArea.CENTER_LEFT -> {
+						settings.readerAutoscrollMiddleLeftDirection.delta
+					}
+
+					TapGridArea.CENTER_RIGHT -> {
+						settings.readerAutoscrollMiddleRightDirection.delta
+					}
+
+					TapGridArea.BOTTOM_LEFT, TapGridArea.BOTTOM_CENTER, TapGridArea.BOTTOM_RIGHT -> {
+						settings.readerAutoscrollBottomDirection.delta
+					}
+
+					TapGridArea.CENTER -> {
+						0
+					}
+				}
+			if (direction != 0 && scrollTimer.start(direction)) {
+				return
+			}
 			controlDelegate.onGridLongTouch(area)
 		}
 	}
@@ -572,8 +600,10 @@ class ReaderActivity :
 						R.string.screen_rotation_unlocked
 					},
 					Snackbar.LENGTH_SHORT,
-				).setAnchorView(viewBinding.toolbarDocked)
-				.show()
+				).apply {
+					val anchor = viewBinding.toolbarDocked
+					if (anchor != null && isToolbarDockedShown) anchorView = anchor
+				}.show()
 		}
 	}
 
@@ -594,6 +624,9 @@ class ReaderActivity :
 		val topColored = ColorUtils.setAlphaComponent(barColor, readerBarBgAlpha(settings.topBarOpacity))
 		viewBinding.appbarTop.setBackgroundColor(topColored)
 		viewBinding.toolbar.setBackgroundColor(Color.TRANSPARENT)
+		val attr = if (settings.isColoredIcon) appcompatR.attr.colorPrimary else materialR.attr.colorOnSurfaceVariant
+		viewBinding.toolbar.setNavigationIconTint(MaterialColors.getColor(viewBinding.root, attr))
+		viewBinding.actionsView.setIcons(settings.isColoredIcon)
 		applyBottomBarLayout()
 		viewBinding.root.removeCallbacks(updateToastPositionRunnable)
 		viewBinding.root.post(updateToastPositionRunnable)

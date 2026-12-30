@@ -6,8 +6,6 @@ import org.draken.usagi.list.domain.ListSortOrder
 interface FavouritesOptionsHost {
 	fun showFavouritesOptions()
 
-	fun currentFavouritesOptions(): FavouritesPageUiState?
-
 	fun currentFavouritesSortOrder(): ListSortOrder?
 
 	fun applyFavouritesFilters(options: Set<ListFilterOption>)

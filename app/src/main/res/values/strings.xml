@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-	<string name="favourite_organizer_rules_title">Filter this view</string>
-	<string name="favourite_filters_scope_summary">Filters apply only to the current folder</string>
     <string name="app_name" translatable="false">Usagi</string>
     <string name="local_storage">Local storage</string>
     <string name="favourites">Favorites</string>
@@ -47,6 +45,8 @@
     <string name="updated">Updated</string>
     <string name="newest">Newest</string>
     <string name="by_rating">Rating</string>
+	<string name="by_number">Number</string>
+	<string name="by_upload_date">Upload date</string>
     <string name="sort_order">Sorting order</string>
     <string name="filter">Filter</string>
     <string name="saved_filters">Saved filters</string>
@@ -283,11 +283,8 @@
     <string name="status_reading">Reading</string>
     <string name="status_re_reading">Re-reading</string>
     <string name="status_completed">Completed</string>
-	<string name="favourite_stage_all">All</string>
 	<string name="favourite_stage_not_started">Not started</string>
-	<string name="favourite_stage_reading">Reading</string>
 	<string name="favourite_stage_waiting">Waiting</string>
-	<string name="favourite_stage_completed">Completed</string>
 	<string name="favourite_stage_needs_review">Needs review</string>
 	<string name="favourite_organizer_rules">Rules and filters</string>
 	<string name="favourite_organizer_invalid_rules">Invalid rules · Edit this smart folder</string>
@@ -301,7 +298,6 @@
 	<string name="smart_folder_content">Content</string>
 	<string name="smart_folder_device">Device availability</string>
 	<string name="smart_folder_not_on_device">Not on device</string>
-	<string name="smart_folder_selected_count">%1$s (%2$d)</string>
 	<string name="smart_folder_invalid_rules">This folder has invalid rules. Review the available conditions and save it to repair the folder.</string>
 	<string name="smart_folder_rules_match_all">Rules are optional; titles must match every selected rule</string>
 	<string name="smart_folder_display">Display</string>
@@ -393,7 +389,21 @@
     <string name="enable_logging_summary">Record some actions for debug purposes. Don\'t turn it on if you\'re not sure what you\'re doing</string>
     <string name="show_suspicious_content">Show suspicious content</string>
     <string name="theme_name_dynamic">Dynamic</string>
-    <string name="theme_name_expressive">Expressive (Test)</string>
+    <string name="theme_name_custom">Custom</string>
+    <string name="theme_color">Theme color</string>
+    <string name="hex_code">Hex code</string>
+    <string name="expressive_style">Expressive style</string>
+    <string name="expressive_components_summary">Material 3 Expressive buttons, toolbars, shapes and headings</string>
+    <string name="palette_style">Palette style</string>
+    <string name="palette_style_tonal_spot">Tonal spot</string>
+    <string name="palette_style_neutral">Neutral</string>
+    <string name="palette_style_vibrant">Vibrant</string>
+    <string name="palette_style_expressive">Expressive</string>
+    <string name="palette_style_fidelity">Fidelity</string>
+    <string name="palette_style_content">Content</string>
+    <string name="palette_style_rainbow">Rainbow</string>
+    <string name="palette_style_fruit_salad">Fruit salad</string>
+    <string name="palette_style_monochrome">Monochrome</string>
     <string name="color_theme">Color scheme</string>
     <string name="show_in_grid_view">Show in grid view</string>
     <string name="theme_name_miku">Miku</string>
@@ -438,6 +448,7 @@
     <string name="suggestion_manga">Suggestion: %s</string>
     <string name="suggestions_notifications_summary">Sometimes show notifications with suggested manga</string>
     <string name="more">More</string>
+    <string name="less">Less</string>
     <string name="enable">Enable</string>
     <string name="no_thanks">No thanks</string>
     <string name="cancel_all_downloads_confirm">All active downloads will be cancelled, partially downloaded data will be lost</string>
@@ -888,6 +899,9 @@
     <string name="suggestions_disabled_sources_summary">Show suggestions from all manga sources, including disabled ones</string>
     <string name="tags_warnings">Highlight dangerous genres</string>
     <string name="tags_warnings_summary">Highlight genres that may be inappropriate for most users</string>
+    <string name="excluded_tags">Exclude tags from all manga</string>
+    <string name="excluded_tags_summary">Manga containing any of these tags will not be shown in source lists, search results and related manga</string>
+    <string name="excluded_tags_empty">No tags excluded</string>
     <string name="error_non_file_uri">The selected path cannot be used because it does not denote a file or directory</string>
     <string name="manga_override_hint">These changes will affect how manga is displayed in the app</string>
     <string name="use_default_cover">Use default cover</string>
@@ -967,14 +981,15 @@
 	<string name="reader_appearance">Reader interface</string>
 	<string name="reader_appearance_summary">Customize layout, gestures and opacity in reader interface</string>
 	<string name="reader_top_bar_opacity">Title bar opacity</string>
+	<string name="reader_is_colored_icon">Theme-colored toolbar icons</string>
 	<string name="reader_bottom_bar_opacity">Action bar opacity</string>
 	<string name="is_float_bar">Floating action bar</string>
 	<string name="is_float_bar_summary">Display the reader action bar (at the bottom) as a floating bar instead of a dock bar</string>
 	<!--Plugins-->
 	<string name="confirm_delete_plugin">Are you sure you want to delete %1$s?</string>
 	<string name="delete_plugin">Delete plugin</string>
-	<string name="import_from_github">Import from GitHub</string>
-	<string name="import_github_summary">You can enter a full GitHub URL or Username/Repository. Usagi will automatically find and install the plugin from the latest release.</string>
+	<string name="import_from_url">Import from URL / URI</string>
+	<string name="import_url_summary">You can enter a full URL / URI. Usagi will automatically find and install the latest plugin for you.</string>
 	<string name="load_failed">Failed to load plugin</string>
 	<string name="load_from_storage">Import from local storage</string>
 	<string name="load_storage_summary">You can select a JAR file from local storage, that file will be recognized as a plugin.</string>
@@ -994,4 +1009,16 @@
 	<string name="auto_update_plugins">Auto update plugins</string>
 	<string name="auto_update_plugins_summary">Automatically refresh and update all installed plugins at startup</string>
 	<string name="no_filters_available">This source has no filters</string>
+	<string name="duplicate_manga">Already in library</string>
+	<string name="duplicate_manga_summary">Manga \"%1$s\" from \"%2$s\" is already in your favorites. Do you want to continue?</string>
+	<string name="hold_to_scroll">Hold to scroll</string>
+	<string name="sort_chapters_by_order">Follow chapters order in reader</string>
+	<string name="sort_chapters_by_order_summary">Force the reader to follow the chapter order arranged instead of using the default chapter list</string>
+	<string name="redirect_description">Allow to redirect in description</string>
+	<string name="scroll_up">Scroll up</string>
+	<string name="scroll_down">Scroll down</string>
+	<string name="hold_scroll_top_row">Top row</string>
+	<string name="hold_scroll_middle_left">Middle left</string>
+	<string name="hold_scroll_middle_right">Middle right</string>
+	<string name="hold_scroll_bottom_row">Bottom row</string>
 </resources>

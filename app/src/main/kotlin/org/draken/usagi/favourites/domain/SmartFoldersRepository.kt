@@ -113,8 +113,6 @@ class SmartFoldersRepository
 			}
 		}
 
-		suspend fun getEntitiesForBackup(): List<SmartFolderEntity> = db.getSmartFoldersDao().findAllForBackup()
-
 		suspend fun restore(entities: Iterable<SmartFolderEntity>) {
 			db.withTransaction {
 				entities.forEach { entity ->

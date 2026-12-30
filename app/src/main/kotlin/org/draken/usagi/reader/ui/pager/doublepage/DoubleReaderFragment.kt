@@ -16,6 +16,7 @@ import org.draken.usagi.core.os.NetworkState
 import org.draken.usagi.core.prefs.AppSettings
 import org.draken.usagi.core.ui.list.lifecycle.RecyclerViewLifecycleDispatcher
 import org.draken.usagi.core.util.ext.firstVisibleItemPosition
+import org.draken.usagi.core.util.ext.observe
 import org.draken.usagi.databinding.FragmentReaderDoubleBinding
 import org.draken.usagi.reader.domain.PageLoader
 import org.draken.usagi.reader.ui.ReaderState
@@ -55,7 +56,11 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 					addOnScrollListener(it)
 				}
 			addOnScrollListener(PageScrollListener())
+			addOnScrollListener(DoublePageAnimTransformer(viewModel.pageAnimation))
 			DoublePageSnapHelper(settings).attachToRecyclerView(this)
+		}
+		viewModel.pageAnimation.observe(viewLifecycleOwner) {
+			binding.recyclerView.scrollBy(0, 0)
 		}
 	}
 
@@ -69,6 +74,20 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 		pages: List<ReaderPage>,
 		pendingState: ReaderState?,
 	) = coroutineScope {
+		val a =
+			if (pendingState == null && readerAdapter?.hasItems == true) {
+				val rv = viewBinding?.recyclerView
+				val lm = rv?.layoutManager as? LinearLayoutManager
+				val pos = lm?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
+				if (pos != RecyclerView.NO_POSITION) {
+					readerAdapter?.getItemOrNull(pos)
+				} else {
+					null
+				}
+			} else {
+				null
+			}
+
 		val items =
 			launch {
 				requireAdapter().setItems(pages)
@@ -94,6 +113,13 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 			}
 		} else {
 			items.join()
+			if (a != null) {
+				val p = pages.indexOfFirst { it.chapterId == a.chapterId && it.id == a.id }
+				if (p != -1) {
+					val align = p.toPagePosition()
+					requireViewBinding().recyclerView.firstVisibleItemPosition = align
+				}
+			}
 		}
 	}
 
@@ -122,11 +148,11 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 
 	override fun switchPageBy(delta: Int) {
 		if (delta.absoluteValue > 1 || !isAnimationEnabled()) {
-			switchPageTo(getCurrentItem() + delta + delta, false)
+			switchPageTo(getCurrentItem() + delta, false)
 			return
 		}
 		val rv = viewBinding?.recyclerView ?: return
-		val distance = rv.width * delta
+		val distance = rv.width / 2 * delta
 		rv.smoothScrollBy(distance, 0, AccelerateDecelerateInterpolator())
 	}
 
@@ -174,12 +200,7 @@ open class DoubleReaderFragment : BaseReaderFragment<FragmentReaderDoubleBinding
 			dy: Int,
 		) {
 			super.onScrolled(recyclerView, dx, dy)
-			val lm = recyclerView.layoutManager as? LinearLayoutManager
-			if (lm == null) {
-				firstPos = RecyclerView.NO_POSITION
-				lastPos = RecyclerView.NO_POSITION
-				return
-			}
+			val lm = recyclerView.layoutManager as? LinearLayoutManager ?: return
 			val newFirstPos = lm.findFirstVisibleItemPosition()
 			val newLastPos = lm.findLastVisibleItemPosition()
 			if (newFirstPos != firstPos || newLastPos != lastPos) {

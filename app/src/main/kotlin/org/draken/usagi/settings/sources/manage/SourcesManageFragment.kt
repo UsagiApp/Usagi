@@ -46,6 +46,7 @@ import org.draken.usagi.settings.sources.adapter.SourceConfigListener
 import org.draken.usagi.settings.sources.model.SourceConfigItem
 import javax.inject.Inject
 
+@Suppress("DEPRECATION")
 @AndroidEntryPoint
 class SourcesManageFragment :
 	BaseFragment<FragmentSettingsSourcesBinding>(),
@@ -108,14 +109,12 @@ class SourcesManageFragment :
 		return insets.consumeAllSystemBarsInsets()
 	}
 
-	override fun onResume() {
-		super.onResume()
+	override fun onStart() {
+		super.onStart()
 		(activity as? SettingsActivity)?.setSectionTitle(getString(R.string.manage_sources))
 	}
 
 	override fun onDestroyView() {
-		reorderHelper?.attachToRecyclerView(null)
-		viewBinding?.recyclerView?.adapter = null
 		sourcesAdapter = null
 		reorderHelper = null
 		super.onDestroyView()
@@ -305,12 +304,23 @@ class SourcesManageFragment :
 
 		override fun isLongPressDragEnabled() = true
 
+		override fun onSelectedChanged(
+			view: RecyclerView.ViewHolder?,
+			state: Int,
+		) {
+			super.onSelectedChanged(view, state)
+			if (state == ItemTouchHelper.ACTION_STATE_DRAG) {
+				viewModel.setSuspend(true)
+			}
+		}
+
 		override fun clearView(
 			recyclerView: RecyclerView,
 			viewHolder: RecyclerView.ViewHolder,
 		) {
 			super.clearView(recyclerView, viewHolder)
 			viewModel.saveSourcesOrder(sourcesAdapter?.items ?: return)
+			viewModel.setSuspend(false)
 		}
 	}
 }

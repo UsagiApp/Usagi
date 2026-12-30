@@ -25,8 +25,10 @@ class FavoritesListQuickFilter
 		override suspend fun getAvailableFilterOptions(): List<ListFilterOption> =
 			buildList {
 				add(ListFilterOption.Downloaded)
-				add(ListFilterOption.SFW)
-				add(ListFilterOption.Macro.NSFW)
+				if (!settings.isNsfwContentDisabled) {
+					add(ListFilterOption.SFW)
+					add(ListFilterOption.Macro.NSFW)
+				}
 				if (settings.isTrackerEnabled) {
 					add(ListFilterOption.Macro.NEW_CHAPTERS)
 				}

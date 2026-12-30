@@ -2,6 +2,7 @@ package org.draken.usagi.details.ui
 
 import android.app.assist.AssistContent
 import android.content.Context
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.Menu
@@ -138,6 +139,10 @@ class DetailsClassicActivity :
 		super.onCreate(savedInstanceState)
 		setContentView(ActivityDetailsClassicBinding.inflate(layoutInflater))
 		enableEdgeToEdge()
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+			@Suppress("DEPRECATION")
+			window.navigationBarColor = Color.TRANSPARENT
+		}
 		WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
 		supportActionBar?.setDisplayShowTitleEnabled(false)
@@ -169,7 +174,9 @@ class DetailsClassicActivity :
 			buttonRelatedMore.setOnClickListener(this@DetailsClassicActivity)
 			textViewDescription.addOnLayoutChangeListener(this@DetailsClassicActivity)
 			textViewDescription.viewTreeObserver.addOnDrawListener(this@DetailsClassicActivity)
-			textViewDescription.movementMethod = LinkMovementMethodCompat.getInstance()
+			if (settings.isDescriptionRedirectEnabled) {
+				textViewDescription.movementMethod = LinkMovementMethodCompat.getInstance()
+			}
 			chipsTags.onChipClickListener = this@DetailsClassicActivity
 			if (settings.isDescriptionExpanded) {
 				textViewDescription.maxLines = Int.MAX_VALUE - 1
@@ -321,6 +328,7 @@ class DetailsClassicActivity :
 					source = manga.source,
 					anchor = v,
 					preview = CoilMemoryCacheKey.from(viewBinding.imageViewCover),
+					manga = manga,
 				)
 			}
 
@@ -332,20 +340,23 @@ class DetailsClassicActivity :
 					source = manga.source,
 					anchor = v,
 					preview = CoilMemoryCacheKey.from(viewBinding.backdrop),
+					manga = manga,
 				)
 			}
 
 			R.id.button_description_more -> {
 				val tv = viewBinding.textViewDescription
+				val btn = viewBinding.buttonDescriptionMore
+				val isFull = tv.maxLines == MAX_INT
+				tv.maxLines = if (isFull) resources.getInteger(R.integer.details_description_lines) else MAX_INT
+				btn.text = getString(if (!isFull) R.string.less else R.string.more)
 				if (tv.context.isAnimationsEnabled) {
-					tv.parentView?.let { parent ->
-						TransitionManager.beginDelayedTransition(parent)
+					tv.parentView?.let {
+						TransitionManager.beginDelayedTransition(
+							it,
+							androidx.transition.ChangeBounds().apply { excludeTarget(btn, true) },
+						)
 					}
-				}
-				if (tv.maxLines in 1 until Integer.MAX_VALUE) {
-					tv.maxLines = Integer.MAX_VALUE
-				} else {
-					tv.maxLines = resources.getInteger(R.integer.details_description_lines)
 				}
 			}
 
@@ -806,5 +817,6 @@ class DetailsClassicActivity :
 	companion object {
 		private const val FAV_LABEL_LIMIT = 16
 		private const val SCRIM_SCROLL_THRESHOLD_DP = 160f
+		private const val MAX_INT = Integer.MAX_VALUE
 	}
 }

@@ -70,6 +70,11 @@
 			android:summary="@string/is_float_bar_summary"
 			android:title="@string/is_float_bar" />
 
+		<SwitchPreferenceCompat
+			android:defaultValue="true"
+			android:key="is_colored_ic"
+			android:title="@string/reader_is_colored_icon" />
+
 		<MultiSelectListPreference
 			android:entries="@array/reader_controls"
 			android:key="reader_controls"
@@ -114,6 +119,36 @@
 			android:key="reader_chapter_toast"
 			android:summary="@string/reader_chapter_toast_summary"
 			android:title="@string/reader_chapter_toast" />
+
+	</PreferenceCategory>
+
+	<PreferenceCategory
+		android:title="@string/hold_to_scroll"
+		app:allowDividerAbove="true">
+
+		<ListPreference
+			android:entries="@array/hold_scroll_directions"
+			android:key="as_dir_top"
+			android:title="@string/hold_scroll_top_row"
+			app:useSimpleSummaryProvider="true" />
+
+		<ListPreference
+			android:entries="@array/hold_scroll_directions"
+			android:key="as_dir_mid_left"
+			android:title="@string/hold_scroll_middle_left"
+			app:useSimpleSummaryProvider="true" />
+
+		<ListPreference
+			android:entries="@array/hold_scroll_directions"
+			android:key="as_dir_mid_right"
+			android:title="@string/hold_scroll_middle_right"
+			app:useSimpleSummaryProvider="true" />
+
+		<ListPreference
+			android:entries="@array/hold_scroll_directions"
+			android:key="as_dir_bottom"
+			android:title="@string/hold_scroll_bottom_row"
+			app:useSimpleSummaryProvider="true" />
 
 	</PreferenceCategory>
 

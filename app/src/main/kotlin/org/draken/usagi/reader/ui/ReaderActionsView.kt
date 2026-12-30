@@ -14,8 +14,10 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.annotation.AttrRes
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.descendants
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.slider.Slider
 import dagger.hilt.android.AndroidEntryPoint
@@ -220,6 +222,12 @@ class ReaderActionsView
 			binding.buttonTimer.setIconResource(
 				if (isActive) R.drawable.ic_timer_run else R.drawable.ic_timer,
 			)
+		}
+
+		fun setIcons(col: Boolean) {
+			val attr = if (col) appcompatR.attr.colorPrimary else materialR.attr.colorOnSurfaceVariant
+			val tint = ColorStateList.valueOf(MaterialColors.getColor(this, attr))
+			descendants.filterIsInstance<MaterialButton>().forEach { it.iconTint = tint }
 		}
 
 		fun setBarBackgroundAlpha(bgAlpha: Int) {

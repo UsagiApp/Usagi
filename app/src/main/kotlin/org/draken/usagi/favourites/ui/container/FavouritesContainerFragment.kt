@@ -7,11 +7,13 @@ import android.view.ViewGroup
 import androidx.appcompat.view.ActionMode
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
+import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
+import androidx.transition.TransitionManager
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.chip.Chip
 import com.google.android.material.snackbar.Snackbar
@@ -21,6 +23,8 @@ import org.draken.usagi.R
 import org.draken.usagi.core.model.getTitle
 import org.draken.usagi.core.nav.AppRouter
 import org.draken.usagi.core.nav.router
+import org.draken.usagi.core.prefs.AppSettings
+import org.draken.usagi.core.prefs.observeAsFlow
 import org.draken.usagi.core.ui.BaseFragment
 import org.draken.usagi.core.ui.util.ActionModeListener
 import org.draken.usagi.core.ui.util.RecyclerViewOwner
@@ -107,6 +111,12 @@ class FavouritesContainerFragment :
 			pageBinding?.clear()
 			binding.pager.post(::bindCurrentPage)
 		}
+		viewModel.settings
+			.observeAsFlow(AppSettings.KEY_FAVORITES_GROUPING) { isFavoritesGroupingEnabled }
+			.observe(viewLifecycleOwner) { isEnabled ->
+				TransitionManager.beginDelayedTransition(binding.root)
+				binding.tabs.isGone = !isEnabled
+			}
 		addMenuProvider(FavouritesContainerMenuProvider(router))
 		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.pager))
 		binding.pager.post(::bindCurrentPage)
@@ -251,11 +261,11 @@ class FavouritesContainerFragment :
 	private val FavouriteStage.titleResId: Int
 		get() =
 			when (this) {
-				FavouriteStage.ALL -> R.string.favourite_stage_all
+				FavouriteStage.ALL -> R.string.chapters_all
 				FavouriteStage.NOT_STARTED -> R.string.favourite_stage_not_started
-				FavouriteStage.READING -> R.string.favourite_stage_reading
+				FavouriteStage.READING -> R.string.status_reading
 				FavouriteStage.WAITING -> R.string.favourite_stage_waiting
-				FavouriteStage.COMPLETED -> R.string.favourite_stage_completed
+				FavouriteStage.COMPLETED -> R.string.status_completed
 				FavouriteStage.NEEDS_REVIEW -> R.string.favourite_stage_needs_review
 			}
 
@@ -280,8 +290,6 @@ class FavouritesContainerFragment :
 				)
 			}.show(childFragmentManager, LIST_CONFIG_TAG)
 	}
-
-	override fun currentFavouritesOptions(): FavouritesPageUiState? = findCurrentPage()?.uiState?.value
 
 	override fun currentFavouritesSortOrder(): ListSortOrder? = findCurrentPage()?.sortOrder?.value
 

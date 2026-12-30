@@ -3,7 +3,6 @@ package org.draken.usagi.core.ui.dialog
 data class SearchableSelectionItem<T>(
 	val id: T,
 	val title: String,
-	val subtitle: String? = null,
 )
 
 class SearchableSelectionState<T>(
@@ -16,8 +15,7 @@ class SearchableSelectionState<T>(
 		val normalizedQuery = query.trim()
 		if (normalizedQuery.isEmpty()) return items
 		return items.filter { item ->
-			item.title.contains(normalizedQuery, ignoreCase = true) ||
-				item.subtitle?.contains(normalizedQuery, ignoreCase = true) == true
+			item.title.contains(normalizedQuery, ignoreCase = true)
 		}
 	}
 

@@ -24,7 +24,6 @@ import org.draken.usagi.core.util.ext.mapItems
 import org.draken.usagi.favourites.data.ALL_FAVORITES_CATEGORY_ID
 import org.draken.usagi.favourites.data.FavouriteCategoryEntity
 import org.draken.usagi.favourites.data.FavouriteEntity
-import org.draken.usagi.favourites.data.FavouriteStageCounts
 import org.draken.usagi.favourites.data.toFavouriteCategory
 import org.draken.usagi.favourites.data.toMangaList
 import org.draken.usagi.favourites.domain.model.Cover
@@ -125,11 +124,6 @@ class FavouritesRepository
 						.observeAll(scope, stage, rules, order, filterOptions, limit)
 						.map { it.toMangaList() }
 				}
-			}
-
-		fun observeStageCounts(scope: FavouriteScope): Flow<FavouriteStageCounts> =
-			observeRules(scope).flatMapLatest { rules ->
-				db.getFavouritesDao().observeStageCounts(scope, rules)
 			}
 
 		suspend fun getOrganizerRefreshCandidates(

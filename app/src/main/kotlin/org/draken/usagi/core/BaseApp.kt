@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.internal.platform.PlatformRegistry
-import org.conscrypt.Conscrypt
 import org.draken.usagi.BuildConfig
 import org.draken.usagi.core.db.MangaDatabase
 import org.draken.usagi.core.model.PluginKeyResolver
@@ -30,7 +29,7 @@ import org.draken.usagi.local.data.LocalStorageChanges
 import org.draken.usagi.local.data.index.LocalMangaIndex
 import org.draken.usagi.local.domain.model.LocalManga
 import org.draken.usagi.settings.work.WorkScheduleManager
-import java.security.Security
+import org.draken.wolfssl.WolfSSLProvider
 import javax.inject.Inject
 import javax.inject.Provider
 import org.draken.tsukimix.core.parser.external.RuntimeInitializer as RuntimeInit
@@ -94,7 +93,7 @@ open class BaseApp :
 		AppCompatDelegate.setDefaultNightMode(settings.theme)
 		// TLS 1.3 support for Android < 10
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-			Security.insertProviderAt(Conscrypt.newProvider(), 1)
+			WolfSSLProvider.install()
 		}
 		setupActivityLifecycleCallbacks()
 		processLifecycleScope.launch(Dispatchers.IO) {

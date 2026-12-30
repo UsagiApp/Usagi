@@ -9,6 +9,7 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.TextView
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
@@ -24,6 +25,7 @@ import org.draken.usagi.core.util.ext.observe
 import org.draken.usagi.core.util.ext.removeItemDecoration
 import org.draken.usagi.databinding.FragmentReaderWebtoonBinding
 import org.draken.usagi.reader.domain.PageLoader
+import org.draken.usagi.reader.ui.ReaderActivity
 import org.draken.usagi.reader.ui.ReaderState
 import org.draken.usagi.reader.ui.pager.BaseReaderAdapter
 import org.draken.usagi.reader.ui.pager.BaseReaderFragment
@@ -265,13 +267,12 @@ class WebtoonReaderFragment :
 	}
 
 	private fun RecyclerView.findCurrentPagePosition(): Int {
-		val centerX = width / 2f
-		val centerY = height - resources.getDimension(R.dimen.webtoon_pages_gap)
-		if (centerY <= 0) {
-			return RecyclerView.NO_POSITION
-		}
-		val view = findChildViewUnder(centerX, centerY) ?: return RecyclerView.NO_POSITION
-		return getChildAdapterPosition(view)
+		val last = (layoutManager as? LinearLayoutManager)?.findLastVisibleItemPosition() ?: return RecyclerView.NO_POSITION
+		val t = (activity as? ReaderActivity)?.touchHelper?.takeIf { it.downY > 0f } ?: return last
+		val (x, y) = IntArray(2).also(::getLocationOnScreen)
+		val view = findChildViewUnder(t.downX - x, t.downY - y)
+		t.downY = 0f
+		return view?.let(::getChildAdapterPosition)?.takeIf { it != RecyclerView.NO_POSITION } ?: last
 	}
 
 	private fun TextView.updateFeedback(progress: Float) {

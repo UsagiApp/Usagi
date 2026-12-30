@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
@@ -34,6 +33,7 @@ import org.draken.usagi.explore.data.MangaSourcesRepository
 import org.draken.usagi.explore.domain.ExploreRepository
 import org.draken.usagi.filter.ui.FilterCoordinator
 import org.draken.usagi.list.domain.MangaListMapper
+import org.draken.usagi.list.domain.MangaTagsEnricher
 import org.draken.usagi.list.ui.MangaListViewModel
 import org.draken.usagi.list.ui.model.ButtonFooter
 import org.draken.usagi.list.ui.model.EmptyState
@@ -61,6 +61,7 @@ open class RemoteListViewModel
 		settings: AppSettings,
 		protected val mangaListMapper: MangaListMapper,
 		private val exploreRepository: ExploreRepository,
+		private val tagsEnricher: MangaTagsEnricher,
 		sourcesRepository: MangaSourcesRepository,
 		mangaDataRepository: MangaDataRepository,
 		@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
@@ -80,7 +81,9 @@ open class RemoteListViewModel
 
 		override val content =
 			combine(
-				mangaList.map { it?.skipNsfwIfNeeded() },
+				combine(mangaList, tagExclusion) { list, exclusion ->
+					list?.let { exclusion.filter(it).skipNsfwIfNeeded() }
+				},
 				observeListModeWithTriggers(),
 				listError,
 				hasNextPage,
@@ -166,10 +169,15 @@ open class RemoteListViewModel
 				try {
 					listError.value = null
 					val list =
-						repository.getList(
-							offset = if (append) mangaList.value.sizeOrZero() else 0,
-							order = filterState.sortOrder,
-							filter = filterState.listFilter,
+						tagsEnricher.enrich(
+							repository = repository,
+							manga =
+								repository.getList(
+									offset = if (append) mangaList.value.sizeOrZero() else 0,
+									order = filterState.sortOrder,
+									filter = filterState.listFilter,
+								),
+							exclusion = tagExclusion.value,
 						)
 					val prevList = mangaList.value.orEmpty()
 					if (!append) {

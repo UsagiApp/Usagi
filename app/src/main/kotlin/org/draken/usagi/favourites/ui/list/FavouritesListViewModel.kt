@@ -13,9 +13,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
@@ -29,14 +29,12 @@ import org.draken.usagi.core.ui.util.ReversibleAction
 import org.draken.usagi.core.util.ext.MutableEventFlow
 import org.draken.usagi.core.util.ext.call
 import org.draken.usagi.core.util.ext.flattenLatest
-import org.draken.usagi.favourites.data.FavouriteStageCounts
 import org.draken.usagi.favourites.domain.FavoritesListQuickFilter
 import org.draken.usagi.favourites.domain.FavouriteOrganizerRefreshResult
 import org.draken.usagi.favourites.domain.FavouriteScope
 import org.draken.usagi.favourites.domain.FavouriteStage
 import org.draken.usagi.favourites.domain.FavouritesRepository
 import org.draken.usagi.favourites.domain.RefreshFavouriteOrganizerUseCase
-import org.draken.usagi.favourites.domain.SmartFolderRules
 import org.draken.usagi.favourites.domain.SmartFolderRulesResult
 import org.draken.usagi.favourites.ui.FavouritesPageUiState
 import org.draken.usagi.favourites.ui.list.FavouritesListFragment.Companion.KEY_SCOPE_TYPE
@@ -58,6 +56,7 @@ import org.draken.usagi.list.ui.model.MangaListModel
 import org.draken.usagi.list.ui.model.toErrorState
 import org.draken.usagi.local.data.LocalStorageChanges
 import org.draken.usagi.local.domain.model.LocalManga
+import org.draken.usagi.tracker.domain.CheckNewChaptersUseCase
 import tsuki.model.Manga
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -74,9 +73,10 @@ class FavouritesListViewModel
 		private val markAsReadUseCase: MarkAsReadUseCase,
 		private val refreshFavouriteOrganizerUseCase: RefreshFavouriteOrganizerUseCase,
 		quickFilterFactory: FavoritesListQuickFilter.Factory,
-		settings: AppSettings,
+		private val settings: AppSettings,
 		mangaDataRepository: MangaDataRepository,
 		@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>,
+		private val checkNewChaptersUseCase: CheckNewChaptersUseCase,
 	) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges),
 		QuickFilterListener {
 		val scope: FavouriteScope = savedStateHandle.toFavouriteScope()
@@ -109,27 +109,21 @@ class FavouritesListViewModel
 				}
 			}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
 		val availableRuleOptions =
-			persistentRules
-				.mapLatest { rules: SmartFolderRules? ->
-					quickFilter.availableOptions(rules).also(quickFilter::retainOptions)
-				}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
+			combine(
+				persistentRules,
+				settings.observeAsFlow(AppSettings.KEY_QUICK_FILTER) { isQuickFilterEnabled },
+			) { rules, isEnabled ->
+				(if (isEnabled) quickFilter.availableOptions(rules) else emptyList()).also(quickFilter::retainOptions)
+			}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, emptyList())
 
-		val stageCounts =
-			repository
-				.observeStageCounts(scope)
-				.map<FavouriteStageCounts, FavouriteStageCounts?> { counts -> counts }
-				.withErrorHandling()
-				.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
 		val pageUiState =
 			combine(
 				selectedStage,
-				stageCounts,
 				availableRuleOptions,
 				selectedRuleOptions,
-			) { selectedStage, stageCounts, availableRuleOptions, selectedRuleOptions ->
+			) { selectedStage, availableRuleOptions, selectedRuleOptions ->
 				FavouritesPageUiState(
 					selectedStage = selectedStage,
-					stageCounts = stageCounts,
 					availableRuleOptions = availableRuleOptions,
 					selectedRuleOptions = selectedRuleOptions,
 				)
@@ -138,7 +132,6 @@ class FavouritesListViewModel
 				SharingStarted.Eagerly,
 				FavouritesPageUiState(
 					selectedStage = selectedStage.value,
-					stageCounts = stageCounts.value,
 					availableRuleOptions = availableRuleOptions.value,
 					selectedRuleOptions = selectedRuleOptions.value,
 				),
@@ -192,7 +185,11 @@ class FavouritesListViewModel
 		}
 
 		override fun onRefresh() {
-			refreshTrigger.value = Any()
+			launchLoadingJob(Dispatchers.Default) {
+				val list = repository.observeAll(scope, FavouriteStage.ALL, ListSortOrder.NEWEST, emptySet(), 0).first()
+				checkNewChaptersUseCase(list)
+				refreshTrigger.value = Any()
+			}
 		}
 
 		override fun onRetry() = Unit
@@ -213,7 +210,7 @@ class FavouritesListViewModel
 				try {
 					val result = refreshFavouriteOrganizerUseCase(scope)
 					onOrganizerRefreshed.call(result)
-					onRefresh()
+					refreshTrigger.value = Any()
 				} finally {
 					mutableOrganizerRefreshing.value = false
 				}
@@ -247,7 +244,7 @@ class FavouritesListViewModel
 		fun setSortOrder(order: ListSortOrder) {
 			launchJob {
 				when (val currentScope = scope) {
-					FavouriteScope.All -> Unit
+					FavouriteScope.All -> settings.allFavoritesSortOrder = order
 					is FavouriteScope.Category -> repository.setCategoryOrder(currentScope.id, order)
 					is FavouriteScope.SmartFolder -> repository.setSmartFolderOrder(currentScope.id, order)
 				}
@@ -287,11 +284,7 @@ class FavouritesListViewModel
 			filters: Set<ListFilterOption>,
 		): List<ListModel> {
 			if (isEmpty()) {
-				return if (filters.isEmpty()) {
-					listOf(getEmptyState(hasFilters = false))
-				} else {
-					listOf(getEmptyState(hasFilters = true))
-				}
+				return listOf(getEmptyState(hasFilters = filters.isNotEmpty() || selectedStage.value != FavouriteStage.ALL))
 			}
 			val result = ArrayList<ListModel>(size)
 			mangaListMapper.toListModelList(result, this, mode, MangaListMapper.NO_FAVORITE)
