@@ -1,12 +1,16 @@
 package org.draken.usagi.browser
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.webkit.CookieManager
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.draken.usagi.core.model.MangaSource
 import org.draken.usagi.core.nav.AppRouter
 import org.draken.usagi.core.network.CommonHeaders
@@ -52,6 +56,14 @@ abstract class BaseBrowserActivity :
 			intent?.getStringExtra(AppRouter.KEY_USER_AGENT)?.nullIfEmpty()
 				?: repository?.getRequestHeaders()?.get(CommonHeaders.USER_AGENT)
 		viewBinding.webView.configureForParser(userAgent)
+
+		if (adBlock.isEnabled) {
+			if (!adBlock.hasRulesets) {
+				startService(Intent(this, AdListUpdateService::class.java))
+			}
+			// Load the filters before the first page needs them.
+			lifecycleScope.launch(Dispatchers.Default) { adBlock.load() }
+		}
 
 		onCreate2(savedInstanceState, mangaSource, repository)
 	}

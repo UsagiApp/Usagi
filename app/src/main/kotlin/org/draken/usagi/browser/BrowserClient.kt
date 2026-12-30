@@ -12,12 +12,18 @@ import androidx.annotation.WorkerThread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.draken.usagi.core.network.webview.adblock.AdBlock
-import java.io.ByteArrayInputStream
 
 open class BrowserClient(
 	private val callback: BrowserCallback,
 	private val adBlock: AdBlock?,
 ) : WebViewClient() {
+	// The page the WebView is on, kept here so request threads need not ask the main thread.
+	@Volatile
+	private var pageUrl: String? = null
+
+	// The page the ad-hiding script was last sent to: it is large, so it is sent once per page.
+	private var cosmeticsUrl: String? = null
+
 	/**
 	 * https://stackoverflow.com/questions/57414530/illegalstateexception-reasonphrase-cant-be-empty-with-android-webview
 	 */
@@ -28,6 +34,7 @@ open class BrowserClient(
 	) {
 		super.onPageFinished(webView, url)
 		callback.onLoadingStateChanged(isLoading = false)
+		injectCosmetics(webView, url)
 	}
 
 	override fun onPageStarted(
@@ -36,6 +43,8 @@ open class BrowserClient(
 		favicon: Bitmap?,
 	) {
 		super.onPageStarted(view, url, favicon)
+		pageUrl = url
+		cosmeticsUrl = null
 		callback.onLoadingStateChanged(isLoading = true)
 	}
 
@@ -45,6 +54,19 @@ open class BrowserClient(
 	) {
 		super.onPageCommitVisible(view, url)
 		callback.onTitleChanged(view.title.orEmpty(), url)
+		injectCosmetics(view, url)
+	}
+
+	override fun shouldOverrideUrlLoading(
+		view: WebView?,
+		request: WebResourceRequest?,
+	): Boolean {
+		if (request != null && request.isForMainFrame && adBlock != null) {
+			if (adBlock.shouldBlockNavigation(request.url.toString(), pageUrl ?: view?.url)) {
+				return true
+			}
+		}
+		return super.shouldOverrideUrlLoading(view, request)
 	}
 
 	override fun doUpdateVisitedHistory(
@@ -62,24 +84,38 @@ open class BrowserClient(
 		view: WebView?,
 		url: String?,
 	): WebResourceResponse? =
-		if (url.isNullOrEmpty() || adBlock?.shouldLoadUrl(url, view?.getUrlSafe()) ?: true) {
-			super.shouldInterceptRequest(view, url)
-		} else {
-			emptyResponse()
-		}
+		url?.let { adBlock?.interceptRequest(it, pageUrl ?: view?.getUrlSafe(), null, "GET") }
+			?: super.shouldInterceptRequest(view, url)
 
 	@WorkerThread
 	override fun shouldInterceptRequest(
 		view: WebView?,
 		request: WebResourceRequest?,
-	): WebResourceResponse? =
-		if (request == null || adBlock?.shouldLoadUrl(request.url.toString(), view?.getUrlSafe()) ?: true) {
-			super.shouldInterceptRequest(view, request)
-		} else {
-			emptyResponse()
+	): WebResourceResponse? {
+		if (request == null || request.isForMainFrame || adBlock == null) {
+			return super.shouldInterceptRequest(view, request)
 		}
+		return adBlock.interceptRequest(
+			url = request.url.toString(),
+			pageUrl = pageUrl ?: view?.getUrlSafe(),
+			accept =
+				request.requestHeaders
+					?.entries
+					?.firstOrNull { it.key.equals("Accept", ignoreCase = true) }
+					?.value,
+			method = request.method ?: "GET",
+		) ?: super.shouldInterceptRequest(view, request)
+	}
 
-	private fun emptyResponse(): WebResourceResponse = WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(byteArrayOf()))
+	private fun injectCosmetics(
+		view: WebView,
+		url: String,
+	) {
+		if (url == cosmeticsUrl) return
+		val script = adBlock?.cosmeticScript(url) ?: return
+		cosmeticsUrl = url
+		view.evaluateJavascript(script, null)
+	}
 
 	@SuppressLint("WrongThread")
 	@AnyThread
