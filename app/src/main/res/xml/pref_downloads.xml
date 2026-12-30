@@ -26,6 +26,12 @@
 		android:title="@string/download_over_cellular"
 		app:useSimpleSummaryProvider="true" />
 
+	<SwitchPreferenceCompat
+		android:defaultValue="false"
+		android:key="downloads_slowdown_all"
+		android:summary="@string/download_slowdown_all_sources_summary"
+		android:title="@string/download_slowdown_all_sources" />
+
 	<Preference
 		android:icon="@drawable/ic_info_outline"
 		android:key="tracker_notifications_info"

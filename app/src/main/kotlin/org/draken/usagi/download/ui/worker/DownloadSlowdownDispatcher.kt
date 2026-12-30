@@ -5,6 +5,7 @@ import androidx.collection.MutableObjectLongMap
 import kotlinx.coroutines.delay
 import org.draken.usagi.core.parser.MangaParserRepository
 import org.draken.usagi.core.parser.MangaRepository
+import org.draken.usagi.core.prefs.AppSettings
 import tsuki.model.MangaSource
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,6 +15,7 @@ class DownloadSlowdownDispatcher
 	@Inject
 	constructor(
 		private val mangaRepositoryFactory: MangaRepository.Factory,
+		private val settings: AppSettings,
 	) {
 		private val timeMap = MutableObjectLongMap<MangaSource>()
 		private val defaultDelay = 1_600L
@@ -33,8 +35,16 @@ class DownloadSlowdownDispatcher
 
 		private fun isSlowdownEnabled(source: MangaSource): Boolean =
 			when (val repo = mangaRepositoryFactory.create(source)) {
-				is MangaParserRepository -> repo.isSlowdownEnabled()
-				is org.draken.usagi.core.parser.external.tachiyomi.ExternalMangaRepository -> repo.isSlowdownEnabled()
-				else -> false
+				is MangaParserRepository -> {
+					settings.isDownloadSlowdownForAllSources || repo.isSlowdownEnabled()
+				}
+
+				is org.draken.usagi.core.parser.external.tachiyomi.ExternalMangaRepository -> {
+					settings.isDownloadSlowdownForAllSources || repo.isSlowdownEnabled()
+				}
+
+				else -> {
+					false
+				}
 			}
 	}

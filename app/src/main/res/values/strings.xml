@@ -242,6 +242,8 @@
     <string name="anilist" translatable="false">AniList</string>
     <string name="download_slowdown">Download slowdown</string>
     <string name="download_slowdown_summary">Helps avoid blocking your IP address</string>
+    <string name="download_slowdown_all_sources">Download slowdown for all sources</string>
+    <string name="download_slowdown_all_sources_summary">Turns on download slowdown for every source, whatever each source\'s own setting is</string>
     <string name="local_manga_processing">Saved manga processing</string>
     <string name="chapters_will_removed_background">Chapters will be removed in the background</string>
     <string name="canceled">Canceled</string>
