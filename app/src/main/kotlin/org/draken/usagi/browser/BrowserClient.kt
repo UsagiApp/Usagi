@@ -1,8 +1,11 @@
 package org.draken.usagi.browser
 
 import android.annotation.SuppressLint
+import android.annotation.TargetApi
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.Looper
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -12,6 +15,7 @@ import androidx.annotation.WorkerThread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.draken.usagi.core.network.webview.adblock.AdBlock
+import java.io.ByteArrayInputStream
 
 open class BrowserClient(
 	private val callback: BrowserCallback,
@@ -107,6 +111,18 @@ open class BrowserClient(
 		) ?: super.shouldInterceptRequest(view, request)
 	}
 
+	@TargetApi(Build.VERSION_CODES.O)
+	override fun onRenderProcessGone(
+		view: WebView?,
+		detail: RenderProcessGoneDetail?,
+	): Boolean {
+		callback.onRenderProcessGone()
+		return true // the app would be killed otherwise
+	}
+
+	private fun emptyResponse(): WebResourceResponse =
+		WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(byteArrayOf()))
+	
 	private fun injectCosmetics(
 		view: WebView,
 		url: String,

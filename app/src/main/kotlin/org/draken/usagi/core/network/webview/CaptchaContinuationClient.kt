@@ -10,7 +10,8 @@ class CaptchaContinuationClient(
 	private val cookieJar: MutableCookieJar,
 	private val targetUrl: String,
 	continuation: Continuation<Unit>,
-) : ContinuationResumeWebViewClient(continuation) {
+	onProcessGone: (WebView) -> Unit,
+) : ContinuationResumeWebViewClient(continuation, onProcessGone) {
 	private val oldClearance = CloudFlareHelper.getClearanceCookie(cookieJar, targetUrl)
 
 	override fun onPageFinished(

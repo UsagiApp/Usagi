@@ -1,14 +1,14 @@
 package org.draken.usagi.core.network.webview
 
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import kotlinx.coroutines.CancellableContinuation
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 
 open class ContinuationResumeWebViewClient(
 	private val continuation: Continuation<Unit>,
-) : WebViewClient() {
+	onProcessGone: (WebView) -> Unit,
+) : RenderProcessAwareClient(onProcessGone) {
 	override fun onPageFinished(
 		view: WebView?,
 		url: String?,
@@ -18,7 +18,7 @@ open class ContinuationResumeWebViewClient(
 
 	protected fun resumeContinuation(view: WebView?) {
 		if (continuation !is CancellableContinuation || continuation.isActive) {
-			view?.webViewClient = WebViewClient() // reset to default
+			view?.webViewClient = RenderProcessAwareClient(onProcessGone) // reset to default
 			continuation.resume(Unit)
 		}
 	}
