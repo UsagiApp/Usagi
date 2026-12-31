@@ -48,7 +48,7 @@ class MigrateSourceService : CoroutineIntentService() {
 				.onSuccess { found -> if (found) migrated++ else missing++ }
 				.onFailure { failed++ }
 			if (checkNotificationPermission(CHANNEL_ID)) {
-				notificationManager.notify(TAG, FOREGROUND_NOTIFICATION_ID, buildProgressNotification(this, index + 1, ids.size))
+				notificationManager.notify(FOREGROUND_NOTIFICATION_ID, buildProgressNotification(this, index + 1, ids.size))
 			}
 		}
 		if (checkNotificationPermission(CHANNEL_ID)) {
