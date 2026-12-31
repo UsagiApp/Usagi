@@ -3,6 +3,7 @@ package org.draken.usagi.tracker.ui.feed.adapter
 import androidx.core.content.ContextCompat
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import org.draken.usagi.R
+import org.draken.usagi.core.ui.list.AdapterDelegateClickListenerAdapter
 import org.draken.usagi.core.ui.list.OnListItemClickListener
 import org.draken.usagi.core.util.ext.drawableStart
 import org.draken.usagi.core.util.ext.getQuantityStringSafe
@@ -16,9 +17,7 @@ fun feedItemAD(clickListener: OnListItemClickListener<FeedItem>) =
 	) {
 		val indicatorNew = ContextCompat.getDrawable(context, R.drawable.ic_new)
 
-		itemView.setOnClickListener {
-			clickListener.onItemClick(item, it)
-		}
+		AdapterDelegateClickListenerAdapter(this, clickListener).attach(itemView)
 
 		bind {
 			binding.imageViewCover.setImageAsync(item.imageUrl, item.manga.source)

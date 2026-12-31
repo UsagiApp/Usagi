@@ -10,9 +10,11 @@ import org.draken.usagi.core.db.MangaDatabase
 import org.draken.usagi.core.db.entity.toManga
 import org.draken.usagi.core.db.entity.toMangaTags
 import org.draken.usagi.core.prefs.AppSettings
+import org.draken.usagi.core.ui.util.ReversibleHandle
 import org.draken.usagi.core.util.ext.mapItems
 import org.draken.usagi.core.util.ext.toInstantOrNull
 import org.draken.usagi.details.domain.ProgressUpdateUseCase
+import org.draken.usagi.favourites.domain.FavouritesRepository
 import org.draken.usagi.list.domain.ListFilterOption
 import org.draken.usagi.tracker.data.TrackEntity
 import org.draken.usagi.tracker.data.TrackLogEntity
@@ -35,6 +37,7 @@ class TrackingRepository
 		private val db: MangaDatabase,
 		private val settings: AppSettings,
 		private val progressUpdateUseCase: ProgressUpdateUseCase,
+		private val favouritesRepository: FavouritesRepository,
 	) {
 		private var isGcCalled = AtomicBoolean(false)
 
@@ -128,6 +131,43 @@ class TrackingRepository
 
 		suspend fun markAsRead(trackLogId: Long) = db.getTrackLogsDao().markAsRead(trackLogId)
 
+		suspend fun markAsRead(trackLogIds: Collection<Long>) {
+			if (trackLogIds.isNotEmpty()) {
+				db.getTrackLogsDao().markAsRead(trackLogIds)
+			}
+		}
+
+		suspend fun unfollow(mangaIds: Collection<Long>): ReversibleHandle {
+			val ids = mangaIds.toSet()
+			if (ids.isEmpty()) {
+				return ReversibleHandle {}
+			}
+			val previousExcluded = settings.unfollowedMangaIds
+			val tracks = db.getTracksDao().findAll(ids)
+			val logs = db.getTrackLogsDao().findAll(ids)
+			// one transaction: updateTracks() drops the exclusion for manga that are in tracked favourites
+			val favouritesHandle =
+				db.withTransaction {
+					db.getTracksDao().deleteAll(ids)
+					db.getTrackLogsDao().deleteByMangaIds(ids)
+					favouritesRepository.removeFromFavourites(ids).also {
+						settings.unfollowedMangaIds = previousExcluded + ids
+					}
+				}
+			return ReversibleHandle {
+				settings.unfollowedMangaIds = previousExcluded
+				db.withTransaction {
+					for (track in tracks) {
+						db.getTracksDao().upsert(track)
+					}
+					for (log in logs) {
+						db.getTrackLogsDao().insert(log)
+					}
+				}
+				favouritesHandle.reverse()
+			}
+		}
+
 		suspend fun gc() =
 			db.withTransaction {
 				db.getTracksDao().gc()
@@ -213,7 +253,17 @@ class TrackingRepository
 
 		suspend fun updateTracks() =
 			db.withTransaction {
+				val favoritesIds = db.getFavouritesDao().findIdsWithTrack()
+				val unfollowed = settings.unfollowedMangaIds
+				// adding manga back to tracked favourites means following it again
+				val excluded = unfollowed - favoritesIds.toSet()
+				if (excluded.size != unfollowed.size) {
+					settings.unfollowedMangaIds = excluded
+				}
 				val dao = db.getTracksDao()
+				if (excluded.isNotEmpty()) {
+					dao.deleteAll(excluded)
+				}
 				dao.gc()
 				val ids = dao.findAllIds().toMutableSet()
 				val size = ids.size
@@ -221,14 +271,13 @@ class TrackingRepository
 				if (AppSettings.TRACK_HISTORY in settings.trackSources) {
 					val historyIds = db.getHistoryDao().findAllIds()
 					for (mangaId in historyIds) {
-						if (!ids.remove(mangaId)) {
+						if (mangaId !in excluded && !ids.remove(mangaId)) {
 							dao.upsert(TrackEntity.create(mangaId))
 						}
 					}
 				}
 				// favorites
 				if (AppSettings.TRACK_FAVOURITES in settings.trackSources) {
-					val favoritesIds = db.getFavouritesDao().findIdsWithTrack()
 					for (mangaId in favoritesIds) {
 						if (!ids.remove(mangaId)) {
 							dao.upsert(TrackEntity.create(mangaId))

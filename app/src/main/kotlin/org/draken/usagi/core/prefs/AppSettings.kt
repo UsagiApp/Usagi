@@ -331,6 +331,16 @@ class AppSettings
 		val trackSources: Set<String>
 			get() = prefs.getStringSet(KEY_TRACK_SOURCES, null) ?: setOf(TRACK_FAVOURITES)
 
+		var unfollowedMangaIds: Set<Long>
+			get() =
+				prefs
+					.getString(KEY_UNFOLLOWED_MANGA, null)
+					?.splitToSequence(',')
+					?.mapNotNull { it.toLongOrNull() }
+					?.toSet()
+					.orEmpty()
+			set(value) = prefs.edit { putString(KEY_UNFOLLOWED_MANGA, value.joinToString(",")) }
+
 		var appPassword: String?
 			get() = prefs.getString(KEY_APP_PASSWORD, null)
 			set(value) =
@@ -1076,6 +1086,7 @@ class AppSettings
 			const val KEY_DISCORD_TOKEN = "discord_token"
 			const val KEY_DISCORD_REFRESH_TOKEN = "discord_refresh_token"
 			const val KEY_DISCORD_CODE_VERIFIER = "discord_code_verifier"
+			const val KEY_UNFOLLOWED_MANGA = "unfollowed_manga"
 
 			// keys for non-persistent preferences
 			const val KEY_APP_VERSION = "app_version"

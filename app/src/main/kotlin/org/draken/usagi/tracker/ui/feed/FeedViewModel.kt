@@ -138,6 +138,20 @@ class FeedViewModel
 			}
 		}
 
+		fun markAsRead(ids: Set<Long>) {
+			launchJob(Dispatchers.Default) {
+				repository.markAsRead(ids)
+				onActionDone.call(ReversibleAction(R.string.manga_marked_as_read, null))
+			}
+		}
+
+		fun unfollow(mangaIds: Set<Long>) {
+			launchLoadingJob(Dispatchers.Default) {
+				val handle = repository.unfollow(mangaIds)
+				onActionDone.call(ReversibleAction(R.string.manga_unfollowed, handle))
+			}
+		}
+
 		private suspend fun List<TrackingLogItem>.mapListTo(destination: MutableList<ListModel>) {
 			var prevDate: DateTimeAgo? = null
 			for (item in this) {

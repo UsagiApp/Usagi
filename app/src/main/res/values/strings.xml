@@ -586,6 +586,11 @@
     <string name="rating_adult">Adult</string>
     <string name="default_tab">Default tab</string>
     <string name="mark_as_completed">Mark as completed</string>
+    <string name="mark_as_read">Mark as read</string>
+    <string name="manga_marked_as_read">Marked as read</string>
+    <string name="unfollow">Unfollow</string>
+    <string name="unfollow_confirm_message">Unfollow the selected manga? They will be removed from your favorites and will no longer receive update notifications.</string>
+    <string name="manga_unfollowed">Unfollowed manga</string>
     <string name="mark_as_completed_prompt">Mark selected manga as completely read?\n\nWarning: current reading progress will be lost.</string>
     <string name="category_hidden_done">This category was hidden from the main screen and is accessible through Menu → Manage categories</string>
     <string name="remaining_time_pattern" translatable="false">%1$s %2$s</string>
