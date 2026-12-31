@@ -35,6 +35,17 @@ class FastScrollRecyclerView
 				fastScroller.isVisible = value && isVisible
 			}
 
+		/**
+		 * Limits the height inside a scrolling parent, so only the visible items are created
+		 */
+		var maxHeight: Int = 0
+			set(value) {
+				if (field != value) {
+					field = value
+					requestLayout()
+				}
+			}
+
 		init {
 			fastScroller.id = R.id.fast_scroller
 			fastScroller.layoutParams =
@@ -42,6 +53,23 @@ class FastScrollRecyclerView
 					LayoutParams.WRAP_CONTENT,
 					LayoutParams.MATCH_PARENT,
 				)
+		}
+
+		override fun onMeasure(
+			widthSpec: Int,
+			heightSpec: Int,
+		) {
+			val isLimited =
+				maxHeight > 0 &&
+					when (MeasureSpec.getMode(heightSpec)) {
+						MeasureSpec.UNSPECIFIED -> true
+						MeasureSpec.AT_MOST -> MeasureSpec.getSize(heightSpec) > maxHeight
+						else -> false
+					}
+			super.onMeasure(
+				widthSpec,
+				if (isLimited) MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST) else heightSpec,
+			)
 		}
 
 		override fun setAdapter(adapter: Adapter<*>?) {

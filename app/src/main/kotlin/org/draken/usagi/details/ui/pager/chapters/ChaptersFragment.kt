@@ -54,6 +54,7 @@ class ChaptersFragment :
 
 	private var chaptersAdapter: ChaptersAdapter? = null
 	private var selectionController: ListSelectionController? = null
+	private var isListReversed: Boolean? = null
 
 	override val recyclerView: RecyclerView?
 		get() = viewBinding?.recyclerViewChapters
@@ -97,7 +98,11 @@ class ChaptersFragment :
 				height = ViewGroup.LayoutParams.WRAP_CONTENT
 				removeRule(android.widget.RelativeLayout.ALIGN_PARENT_BOTTOM)
 			}
-			binding.recyclerViewChapters.isNestedScrollingEnabled = false
+			val list = binding.recyclerViewChapters
+			list.maxHeight = resources.displayMetrics.heightPixels
+			activity?.findViewById<View>(R.id.scrollView)?.addOnLayoutChangeListener { page, _, _, _, _, _, _, _, _ ->
+				list.post { list.maxHeight = page.height - page.paddingTop - page.paddingBottom }
+			}
 		}
 		with(binding.recyclerViewChapters) {
 			addItemDecoration(TypedListSpacingDecoration(context, true))
@@ -189,6 +194,9 @@ class ChaptersFragment :
 
 	private fun onChaptersChanged(list: List<ListModel>) {
 		val adapter = chaptersAdapter ?: return
+		val isReversed = viewModel.isChaptersReversed.value
+		val isOrderChanged = isReversed != isListReversed
+		isListReversed = isReversed
 		if (adapter.itemCount == 0) {
 			val position = list.indexOfFirst { it is ChapterListItem && it.isCurrent } - 1
 			if (position > 0) {
@@ -200,6 +208,8 @@ class ChaptersFragment :
 			} else {
 				adapter.items = list
 			}
+		} else if (isOrderChanged && parentFragment == null) {
+			adapter.setItems(list, RecyclerViewScrollCallback(requireViewBinding().recyclerViewChapters, 0, 0))
 		} else {
 			adapter.items = list
 		}

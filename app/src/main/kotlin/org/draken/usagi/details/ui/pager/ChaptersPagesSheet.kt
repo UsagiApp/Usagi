@@ -38,7 +38,6 @@ import org.draken.usagi.databinding.SheetChaptersPagesBinding
 import org.draken.usagi.details.ui.DetailsViewModel
 import org.draken.usagi.details.ui.ReadButtonDelegate
 import org.draken.usagi.download.ui.worker.DownloadStartedObserver
-import org.draken.usagi.main.ui.owners.BottomSheetOwner
 import javax.inject.Inject
 import androidx.appcompat.R as appcompatR
 
@@ -67,7 +66,7 @@ class ChaptersPagesSheet :
 
 		val args = arguments ?: Bundle.EMPTY
 		val isClassicUi = settings.detailsUiMode == DetailsUiMode.CLASSIC
-		val isInlineDetailsSheet = settings.isChaptersInlineEnabled && activity is BottomSheetOwner
+		val isInlineDetailsSheet = settings.isChaptersInlineEnabled && activity?.findViewById<View>(R.id.container_chapters_inline) != null
 		val adapter =
 			ChaptersPagesAdapter(
 				this,
