@@ -19,6 +19,7 @@ import org.draken.usagi.core.model.resolve
 import org.draken.usagi.core.network.CommonHeaders
 import org.draken.usagi.core.parser.external.ExternalMangaRepository
 import org.draken.usagi.core.parser.external.ExternalMangaSource
+import org.draken.usagi.core.prefs.AppSettings
 import org.draken.usagi.local.data.LocalMangaRepository
 import tsuki.MangaLoaderContext
 import tsuki.model.Manga
@@ -88,6 +89,7 @@ interface MangaRepository {
 			private val mirrorSwitcher: Provider<MirrorSwitcher>,
 			private val mangaRepository: MangaDynamicRepository,
 			private val extRuntime: Provider<ExtRuntime>,
+			private val settings: AppSettings,
 		) {
 			private val cache = ArrayMap<MangaSource, WeakReference<MangaRepository>>()
 			private var cacheVersion = -1
@@ -156,6 +158,7 @@ interface MangaRepository {
 								source = source,
 								cache = contentCache,
 								runtime = extRuntime.get(),
+								settings = settings,
 							)
 						} catch (_: Throwable) {
 							EmptyMangaRepository(source)

@@ -23,6 +23,7 @@ import org.draken.usagi.R
 import org.draken.usagi.core.cache.MemoryContentCache
 import org.draken.usagi.core.exceptions.CloudFlareProtectedException
 import org.draken.usagi.core.parser.CachingMangaRepository
+import org.draken.usagi.core.prefs.AppSettings
 import org.draken.usagi.core.util.MultiMutex
 import org.draken.usagi.filter.ui.external.FilterHost
 import org.draken.usagi.filter.ui.external.FilterMapper
@@ -46,6 +47,7 @@ class ExternalMangaRepository(
 	override val source: ExtensionMangaSource,
 	cache: MemoryContentCache,
 	private val runtime: ExtRuntime? = null,
+	private val settings: AppSettings,
 ) : CachingMangaRepository(cache),
 	FilterHost {
 	private val appContext = context.applicationContext
@@ -82,7 +84,8 @@ class ExternalMangaRepository(
 				EnumSet.of(SortOrder.POPULARITY, SortOrder.RELEVANCE)
 			}
 
-	override var defaultSortOrder = SortOrder.POPULARITY
+	override var defaultSortOrder: SortOrder
+		get() = settings.extensionsSortOrder.takeIf { it in sortOrders } ?: SortOrder.POPULARITY
 		set(_) = Unit
 
 	override val filterCapabilities =

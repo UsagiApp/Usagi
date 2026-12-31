@@ -15,6 +15,7 @@ import org.draken.usagi.core.parser.MangaDynamicRepository
 import org.draken.usagi.core.prefs.AppSettings
 import org.draken.usagi.core.prefs.TriStateOption
 import org.draken.usagi.core.ui.BasePreferenceFragment
+import org.draken.usagi.core.ui.model.titleRes
 import org.draken.usagi.core.util.ext.getQuantityStringSafe
 import org.draken.usagi.core.util.ext.observe
 import org.draken.usagi.core.util.ext.setDefaultValueCompat
@@ -22,6 +23,7 @@ import org.draken.usagi.explore.data.MangaSourcesRepository
 import org.draken.usagi.explore.data.SourcesSortOrder
 import org.draken.usagi.settings.utils.MultiAutoCompleteTextViewPreference
 import org.draken.usagi.settings.utils.TagsAutoCompleteProvider
+import tsuki.model.SortOrder
 import tsuki.util.names
 import javax.inject.Inject
 
@@ -49,6 +51,12 @@ class SourcesSettingsFragment :
 			entryValues = SourcesSortOrder.entries.names()
 			entries = SourcesSortOrder.entries.map { context.getString(it.titleResId) }.toTypedArray()
 			setDefaultValueCompat(SourcesSortOrder.MANUAL.name)
+		}
+		findPreference<ListPreference>(AppSettings.KEY_EXTENSIONS_ORDER)?.run {
+			val orders = listOf(SortOrder.POPULARITY, SortOrder.NEWEST)
+			entryValues = orders.map { it.name }.toTypedArray()
+			entries = orders.map { context.getString(it.titleRes) }.toTypedArray()
+			setDefaultValueCompat(SortOrder.POPULARITY.name)
 		}
 		findPreference<ListPreference>(AppSettings.KEY_INCOGNITO_NSFW)?.run {
 			entryValues = TriStateOption.entries.names()
