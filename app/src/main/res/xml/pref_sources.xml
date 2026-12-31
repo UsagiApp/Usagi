@@ -14,6 +14,11 @@
         android:key="sources_grid"
         android:title="@string/show_in_grid_view" />
 
+    <ListPreference
+        android:key="extensions_sort_order"
+        android:title="@string/extensions_sort_order"
+        app:useSimpleSummaryProvider="true" />
+
 	<PreferenceScreen
 		android:fragment="org.draken.usagi.settings.sources.manage.plugins.PluginsManageFragment"
 		android:key="plugins_manager"

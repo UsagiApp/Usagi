@@ -411,6 +411,9 @@ class AppSettings
 			get() = prefs.getEnumValue(KEY_SOURCES_ORDER, SourcesSortOrder.MANUAL)
 			set(value) = prefs.edit { putEnumValue(KEY_SOURCES_ORDER, value) }
 
+		val extensionsSortOrder: SortOrder
+			get() = prefs.getEnumValue(KEY_EXTENSIONS_ORDER, SortOrder.POPULARITY)
+
 		var isSourcesGridMode: Boolean
 			get() = prefs.getBoolean(KEY_SOURCES_GRID, true)
 			set(value) = prefs.edit { putBoolean(KEY_SOURCES_GRID, value) }
@@ -1030,6 +1033,7 @@ class AppSettings
 			const val KEY_MAIN_FAB = "main_fab"
 			const val KEY_32BIT_COLOR = "enhanced_colors"
 			const val KEY_SOURCES_ORDER = "sources_sort_order"
+			const val KEY_EXTENSIONS_ORDER = "extensions_sort_order"
 			const val KEY_SOURCES_CATALOG = "sources_catalog"
 			const val KEY_CF_BRIGHTNESS = "cf_brightness"
 			const val KEY_CF_CONTRAST = "cf_contrast"

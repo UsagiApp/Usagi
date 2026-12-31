@@ -417,13 +417,14 @@ class FilterCoordinator
 			if (host?.isDynamicFiltersSupported == true) {
 				val working = host.loadFilterList()
 				FilterMapper.decode(working, listFilter.value)
+				val isLatest = isLatestShown(sourceOrder.value, listFilter.value)
 				when (val ref = FilterMapper.findSortFilter(working)) {
 					is FilterMapper.SortRef.OfSort -> {
 						val selection = ref.filter.state
 						return SortState.Source(
 							title = ref.filter.name,
 							options = ref.filter.values.toList(),
-							selectedIndex = selection?.index ?: -1,
+							selectedIndex = selection?.index?.takeUnless { isLatest } ?: -1,
 							isAscending = selection?.ascending == true,
 							supportsDirection = true,
 						)
@@ -433,7 +434,7 @@ class FilterCoordinator
 						return SortState.Source(
 							title = ref.filter.name,
 							options = ref.filter.values.map { it.toString() },
-							selectedIndex = ref.filter.state,
+							selectedIndex = if (isLatest) -1 else ref.filter.state,
 							isAscending = false,
 							supportsDirection = false,
 						)
@@ -474,6 +475,8 @@ class FilterCoordinator
 					return@launch
 				}
 			}
+			// the source's default sort is not encoded, so without this the latest updates would stay
+			sourceOrder.value = SortOrder.POPULARITY
 			applyDynamicFilters(working, defaults)
 		}
 
@@ -481,13 +484,19 @@ class FilterCoordinator
 			Snapshot(
 				sortOrder = sourceOrder.value,
 				listFilter = listFilter.value,
-				sortLabel = sortLabel.value,
+				sortLabel = sortLabel.value.takeUnless { isLatestShown(sourceOrder.value, listFilter.value) },
 			)
 
 		fun observe(): Flow<Snapshot> =
 			combine(sourceOrder, listFilter, sortLabel) { o, f, l ->
-				Snapshot(o, f, l)
+				Snapshot(o, f, l.takeUnless { isLatestShown(o, f) })
 			}
+
+		/** The latest updates list is a separate one, the source's own sort is not applied to it. */
+		private fun isLatestShown(
+			order: SortOrder,
+			filter: MangaListFilter,
+		) = order == SortOrder.NEWEST && filter.isEmpty()
 
 		fun setSortOrder(newSortOrder: SortOrder) {
 			sourceOrder.value = newSortOrder

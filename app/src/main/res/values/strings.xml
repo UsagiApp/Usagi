@@ -999,4 +999,5 @@
 	<string name="hold_scroll_middle_left">Middle left</string>
 	<string name="hold_scroll_middle_right">Middle right</string>
 	<string name="hold_scroll_bottom_row">Bottom row</string>
+	<string name="extensions_sort_order">Default order for extensions</string>
 </resources>
