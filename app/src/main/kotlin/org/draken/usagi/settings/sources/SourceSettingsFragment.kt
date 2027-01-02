@@ -70,7 +70,8 @@ class SourceSettingsFragment :
 			val authProvider = (viewModel.repository as? MangaParserRepository)?.getAuthProvider()
 			isVisible = authProvider != null
 		}
-		findPreference<Preference>(SourceSettings.KEY_SLOWDOWN)?.isVisible = isValidSource
+		findPreference<Preference>(SourceSettings.KEY_SLOWDOWN)?.isVisible =
+			isValidSource && !settings.isDownloadSlowdownForAllSources
 	}
 
 	override fun onViewCreated(

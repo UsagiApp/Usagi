@@ -957,4 +957,20 @@
     <string name="hold_scroll_middle_left">Kiri tengah</string>
     <string name="hold_scroll_middle_right">Kanan tengah</string>
     <string name="hold_scroll_bottom_row">Baris bawah</string>
+    <string name="theme_name_custom">Kostum</string>
+    <string name="theme_color">Warna Tema</string>
+    <string name="hex_code">Kode Hex</string>
+    <string name="expressive_style">Gaya ekspresif</string>
+    <string name="expressive_components_summary">Tombol ekspresif, bilah alat, bentuk, dan judul Material 3</string>
+    <string name="palette_style">Gaya palet</string>
+    <string name="palette_style_tonal_spot">Titik tonal</string>
+    <string name="palette_style_neutral">Netral</string>
+    <string name="palette_style_vibrant">Bersemangat</string>
+    <string name="palette_style_expressive">Ekspresif</string>
+    <string name="palette_style_fidelity">Kesetiaan</string>
+    <string name="palette_style_content">Konten</string>
+    <string name="palette_style_rainbow">Pelangi</string>
+    <string name="palette_style_fruit_salad">Buah Selada</string>
+    <string name="palette_style_monochrome">Satu warna</string>
+    <string name="reader_is_colored_icon">Ikon bilah alat berwarna sesuai tema</string>
 </resources>
