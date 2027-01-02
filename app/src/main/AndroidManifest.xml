@@ -237,6 +237,12 @@
 			android:name="org.draken.usagi.favourites.ui.categories.FavouriteCategoriesActivity"
 			android:label="@string/manage_categories" />
 		<activity
+			android:name="org.draken.usagi.favourites.ui.smartfolders.SmartFoldersActivity"
+			android:label="@string/smart_folders" />
+		<activity
+			android:name="org.draken.usagi.favourites.ui.smartfolders.edit.SmartFolderEditActivity"
+			android:label="@string/smart_folder" />
+		<activity
 			android:name="org.draken.usagi.widget.shelf.ShelfWidgetConfigActivity"
 			android:exported="true"
 			android:label="@string/manga_shelf">

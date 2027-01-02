@@ -229,10 +229,6 @@ class AppSettings
 		val isOfflineCheckDisabled: Boolean
 			get() = prefs.getBoolean(KEY_OFFLINE_DISABLED, false)
 
-		var isAllFavouritesVisible: Boolean
-			get() = prefs.getBoolean(KEY_ALL_FAVOURITES_VISIBLE, true)
-			set(value) = prefs.edit { putBoolean(KEY_ALL_FAVOURITES_VISIBLE, value) }
-
 		val isTrackerEnabled: Boolean
 			get() = prefs.getBoolean(KEY_TRACKER_ENABLED, true)
 

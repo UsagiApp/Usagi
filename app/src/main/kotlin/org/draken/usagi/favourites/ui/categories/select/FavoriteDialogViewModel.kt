@@ -1,7 +1,5 @@
 package org.draken.usagi.favourites.ui.categories.select
 
-import androidx.collection.MutableLongObjectMap
-import androidx.collection.MutableLongSet
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.google.android.material.checkbox.MaterialCheckBox
@@ -12,7 +10,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
-import org.draken.usagi.R
 import org.draken.usagi.alternatives.domain.MigrateUseCase
 import org.draken.usagi.core.db.MangaDatabase
 import org.draken.usagi.core.model.FavouriteCategory
@@ -26,8 +23,9 @@ import org.draken.usagi.core.util.ext.MutableEventFlow
 import org.draken.usagi.core.util.ext.call
 import org.draken.usagi.core.util.ext.require
 import org.draken.usagi.favourites.domain.FavouritesRepository
+import org.draken.usagi.favourites.ui.categories.select.model.FavoriteSelectionAction
 import org.draken.usagi.favourites.ui.categories.select.model.MangaCategoryItem
-import org.draken.usagi.list.ui.model.EmptyState
+import org.draken.usagi.favourites.ui.categories.select.model.buildFavoriteSelectionItems
 import org.draken.usagi.list.ui.model.ListModel
 import org.draken.usagi.list.ui.model.LoadingState
 import tsuki.model.Manga
@@ -49,7 +47,7 @@ class FavoriteDialogViewModel
 				it.manga
 			}
 
-		val onDuplicate = MutableEventFlow<Pair<Manga, Long>>()
+		val onDuplicate = MutableEventFlow<Pair<Manga, MangaCategoryItem>>()
 		val onMigrated = MutableEventFlow<Manga>()
 		private val refreshTrigger = MutableStateFlow(Any())
 		private val checkMap = MutableStateFlow<Map<Long, Boolean>>(emptyMap())
@@ -64,46 +62,24 @@ class FavoriteDialogViewModel
 				.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, listOf(LoadingState))
 
 		fun setChecked(
-			categoryId: Long,
+			item: MangaCategoryItem,
 			isChecked: Boolean,
 			force: Boolean = false,
 		) {
+			val categoryId = item.target.id
 			checkMap.value += categoryId to isChecked
 			launchJob(Dispatchers.Default) {
 				if (isChecked && !force) {
-					manga.firstOrNull()?.let { m ->
-						val norm: (String) -> String = { s -> s.filter { it.isLetterOrDigit() }.lowercase() }
-						val titles =
-							buildList {
-								if (m.title.isNotBlank()) add(norm(m.title))
-								m.altTitles.forEach { if (it.isNotBlank()) add(norm(it)) }
-							}.filter { it.isNotBlank() }
-						val dup =
-							db
-								.getScrobblingDao()
-								.find(m.id)
-								.firstNotNullOfOrNull {
-									db.getScrobblingDao().findMangaId(it.scrobbler, it.targetId, m.id)
-								}?.let { id -> favouritesRepository.getManga(categoryId).firstOrNull { it.id == id } }
-								?: favouritesRepository.getManga(categoryId).firstOrNull { f ->
-									if (f.id == m.id) {
-										false
-									} else if (f.title.isNotBlank() && norm(f.title).let { n -> n.isNotBlank() && titles.contains(n) }) {
-										true
-									} else {
-										f.altTitles.any { a -> a.isNotBlank() && norm(a).let { n -> n.isNotBlank() && titles.contains(n) } }
-									}
-								}
-						if (dup != null) {
-							checkMap.value -= categoryId
-							return@launchJob onDuplicate.call(dup to categoryId)
-						}
+					manga.firstOrNull()?.let { findDuplicate(it, categoryId) }?.let { dup ->
+						checkMap.value -= categoryId
+						return@launchJob onDuplicate.call(dup to item)
 					}
 				}
-				if (isChecked) {
-					favouritesRepository.addToCategory(categoryId, manga)
-				} else {
-					favouritesRepository.removeFromCategory(categoryId, manga.ids())
+				when (val action = item.actionFor(isChecked)) {
+					FavoriteSelectionAction.AddToFavorites -> favouritesRepository.addToFavourites(manga)
+					FavoriteSelectionAction.RemoveFromFavorites -> favouritesRepository.removeFromFavourites(manga.ids())
+					is FavoriteSelectionAction.AddToCategory -> favouritesRepository.addToCategory(action.categoryId, manga)
+					is FavoriteSelectionAction.RemoveFromCategory -> favouritesRepository.removeFromCategory(action.categoryId, manga.ids())
 				}
 				checkMap.value -= categoryId
 				refreshTrigger.value = Any()
@@ -116,41 +92,48 @@ class FavoriteDialogViewModel
 				onMigrated.call(dup)
 			}
 
+		private suspend fun findDuplicate(
+			m: Manga,
+			categoryId: Long,
+		): Manga? {
+			val norm: (String) -> String = { s -> s.filter { it.isLetterOrDigit() }.lowercase() }
+			val titles = (m.altTitles + m.title).map(norm).filterTo(HashSet()) { it.isNotEmpty() }
+			val favourites = favouritesRepository.getManga(categoryId)
+			val scrobblingDao = db.getScrobblingDao()
+			return scrobblingDao
+				.find(m.id)
+				.firstNotNullOfOrNull { scrobblingDao.findMangaId(it.scrobbler, it.targetId, m.id) }
+				?.let { id -> favourites.find { it.id == id } }
+				?: favourites.find { f -> f.id != m.id && (f.altTitles + f.title).any { norm(it) in titles } }
+		}
+
 		private suspend fun mapList(
 			categories: List<FavouriteCategory>,
 			tracker: Boolean,
 			map: Map<Long, Boolean>,
 		): List<ListModel> {
-			if (categories.isEmpty()) {
-				return listOf(
-					EmptyState(
-						icon = 0,
-						textPrimary = R.string.empty_favourite_categories,
-						textSecondary = 0,
-						actionStringRes = 0,
-					),
-				)
-			}
-			val cats = MutableLongObjectMap<MutableLongSet>(categories.size)
-			categories.forEach { cats[it.id] = MutableLongSet(manga.size) }
+			var globalMembershipCount = 0
+			val categoryMembershipCounts = categories.associate { it.id to 0 }.toMutableMap()
 			for (m in manga) {
-				val ids = favouritesRepository.getCategoriesIds(m.id)
-				ids.forEach { id -> cats[id]?.add(m.id) }
+				if (favouritesRepository.isFavorite(m.id)) {
+					globalMembershipCount++
+				}
+				favouritesRepository.getCategoriesIds(m.id).forEach { id ->
+					categoryMembershipCounts.computeIfPresent(id) { _, count -> count + 1 }
+				}
 			}
-			return categories.map { cat ->
-				val state =
-					map[cat.id]?.let {
-						if (it) MaterialCheckBox.STATE_CHECKED else MaterialCheckBox.STATE_UNCHECKED
-					} ?: when (cats[cat.id]?.size ?: 0) {
-						0 -> MaterialCheckBox.STATE_UNCHECKED
-						manga.size -> MaterialCheckBox.STATE_CHECKED
-						else -> MaterialCheckBox.STATE_INDETERMINATE
-					}
-				MangaCategoryItem(
-					category = cat,
-					checkedState = state,
-					isTrackerEnabled = tracker,
-				)
+			return buildFavoriteSelectionItems(
+				categories = categories,
+				globalMembershipCount = globalMembershipCount,
+				categoryMembershipCounts = categoryMembershipCounts,
+				mangaCount = manga.size,
+				isTrackerEnabled = tracker,
+			).map { item ->
+				when (map[item.target.id]) {
+					true -> item.copy(checkedState = MaterialCheckBox.STATE_CHECKED)
+					false -> item.copy(checkedState = MaterialCheckBox.STATE_UNCHECKED)
+					null -> item
+				}
 			}
 		}
 	}

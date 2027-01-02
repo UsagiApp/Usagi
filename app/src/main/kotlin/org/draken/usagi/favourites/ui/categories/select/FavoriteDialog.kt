@@ -55,7 +55,7 @@ class FavoriteDialog :
 			router.openDetails(dup)
 			dismiss()
 		}
-		viewModel.onDuplicate.observeEvent(viewLifecycleOwner) { (dup, categoryId) ->
+		viewModel.onDuplicate.observeEvent(viewLifecycleOwner) { (dup, item) ->
 			buildAlertDialog(requireContext(), isCentered = true) {
 				setIcon(R.drawable.ic_manga_source)
 				setTitle(R.string.duplicate_manga)
@@ -68,7 +68,7 @@ class FavoriteDialog :
 				)
 				setNegativeButton(android.R.string.cancel, null)
 				setPositiveButton(android.R.string.ok) { _, _ ->
-					viewModel.setChecked(categoryId, isChecked = true, force = true)
+					viewModel.setChecked(item, isChecked = true, force = true)
 				}
 				setNeutralButton(R.string.migrate) { _, _ -> viewModel.migrate(dup) }
 			}.show()
@@ -80,7 +80,7 @@ class FavoriteDialog :
 		item: MangaCategoryItem,
 		view: View,
 	) {
-		viewModel.setChecked(item.category.id, item.checkedState != MaterialCheckBox.STATE_CHECKED)
+		viewModel.setChecked(item, item.checkedState != MaterialCheckBox.STATE_CHECKED)
 	}
 
 	override fun onClick(
